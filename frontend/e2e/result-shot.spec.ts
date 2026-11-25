@@ -85,3 +85,60 @@ for (const reduced of [false, true]) {
     });
   }
 }
+
+// ---- When the user moves the camera ----
+
+async function buryFromOverview(page: Page, path: string, holdMs = 0): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/?graveyard=demo.repoinpeace');
+  await page.waitForFunction(() => window.repoInPeace !== undefined, undefined, { timeout: 60_000 });
+  await page.waitForTimeout(400);
+  if (holdMs > 0) {
+    await page.route('**/api/pr', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await new Promise((r) => setTimeout(r, holdMs));
+      await route.fallback().catch(() => {});
+    });
+  }
+  await page.evaluate((p) => window.repoInPeace!.select({ kind: 'file', path: p }), path);
+  await panel(page).getByRole('button', { name: 'Bury' }).click();
+  await panel(page).getByRole('button', { name: 'Open pull request' }).click();
+}
+const staked = (page: Page, path: string) =>
+  expect.poll(async () => ((await page.evaluate((p) => window.repoInPeace!.getOverrideFrame(p), path)) as { stake?: number } | null)?.stake ?? 0, { timeout: 15_000, intervals: [20] }).toBe(1);
+const pose = (page: Page) => page.evaluate(() => window.repoInPeace!.getPose());
+const apart = (a: { position: { x: number; y: number; z: number } }, b: typeof a) => Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y, a.position.z - b.position.z);
+
+test('no result shot when the user moved the camera (a scroll) after confirming', async ({ page }) => {
+  const path = 'frontend/scripts/make-cursors.mjs';
+  await buryFromOverview(page, path, 1500);
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, -200); // while he digs
+  await page.waitForTimeout(400);
+  const after = await pose(page);
+  await staked(page, path);
+  await page.waitForTimeout(1600);
+  expect(apart(await pose(page), after), 'the camera stayed where the user left it').toBeLessThan(0.05);
+});
+
+test('a fly key during the result shot ends it at once, short of where it was going', async ({ page }) => {
+  const path = 'frontend/scripts/make-brand.mjs';
+  // Where the shot lands when nothing interrupts it.
+  await buryFromOverview(page, path);
+  await staked(page, path);
+  await page.waitForTimeout(1600);
+  const landing = await pose(page);
+  // The same again, with a key pressed a moment into the shot.
+  await buryFromOverview(page, path);
+  const start = await pose(page);
+  await staked(page, path);
+  await expect.poll(async () => apart(await pose(page), start), { timeout: 2000, intervals: [20] }).toBeGreaterThan(0.2); // it has begun
+  await page.keyboard.down('KeyS');
+  await page.waitForTimeout(150);
+  await page.keyboard.up('KeyS');
+  await page.waitForTimeout(1500);
+  const end = await pose(page);
+  expect(apart(end, landing), 'the shot did not carry on to its landing').toBeGreaterThan(0.5);
+  await page.waitForTimeout(300);
+  expect(apart(await pose(page), end), 'and nothing moves the camera afterwards').toBeLessThan(0.05);
+});

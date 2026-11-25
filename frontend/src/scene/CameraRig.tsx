@@ -13,6 +13,7 @@ import type { SceneModel } from '../model/scene-model';
 import { lerp, vec3 } from '../model/vec3';
 import { registerScene } from './api';
 import { IDLE, cancelFlight, startFlight, stepFlight, type FlightState } from './flight';
+import { markCameraInput } from './camera-input';
 import { applyLensShift } from './lens-shift';
 import { prefersReducedMotion } from './reduced-motion';
 import { useFlyKeys } from './useFlyKeys';
@@ -89,7 +90,9 @@ export function CameraRig({ model }: { model: SceneModel }) {
   );
 
   const keys = useFlyKeys(() => {
+    // A fly key ends any flight (the result shot's too) and counts as the user moving the camera.
     flight.current = cancelFlight();
+    markCameraInput();
     endOpening.current();
   });
 
@@ -295,6 +298,7 @@ export function CameraRig({ model }: { model: SceneModel }) {
     } else {
       const input = movementFromKeys(keys.current);
       if (input.forward !== 0 || input.right !== 0 || input.up !== 0) {
+        markCameraInput();
         camera.getWorldDirection(heading);
         const next = moveCamera(
           { position: vec3(camera.position.x, camera.position.y, camera.position.z), target: vec3(orbit.target.x, orbit.target.y, orbit.target.z) },
@@ -355,7 +359,9 @@ export function CameraRig({ model }: { model: SceneModel }) {
       minDistance={3}
       maxDistance={limits.maxDistance}
       onStart={() => {
+        // A drag or a scroll: it ends any flight (the result shot's too) and counts as the user moving the camera.
         flight.current = cancelFlight();
+        markCameraInput();
         endOpening.current();
       }}
     />

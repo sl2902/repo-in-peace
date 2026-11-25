@@ -17,6 +17,8 @@ export interface PrRecord {
   fake: boolean;
   /** `performance.now()` when it was opened, for the scene's animation; long ago for one found open on load, so it shows at its end. */
   openedAt: number;
+  /** `performance.now()` when Bury or Resurrect was confirmed (the request started); absent for one found on load. */
+  requestedAt?: number;
   /** Found open on GitHub when the scene loaded (not opened in this session): no animation, and the panel says it is open. */
   found?: true;
 }

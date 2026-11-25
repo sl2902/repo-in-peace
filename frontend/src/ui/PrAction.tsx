@@ -108,12 +108,13 @@ export function PrAction({ kind, path, action, question, pr }: { kind: GraveKind
   }
 
   const open = async (): Promise<void> => {
-    setPrRequest(kind, path, { state: 'opening', startedAt: performance.now() });
+    const requestedAt = performance.now();
+    setPrRequest(kind, path, { state: 'opening', startedAt: requestedAt });
     const controller = new AbortController();
     const giveUp = window.setTimeout(() => controller.abort(), timeouts().giveUpMs);
     const outcome = await openPr(graveyard, action, path, { repo: availability.repo, fake: availability.fake }, fetch, controller.signal);
     window.clearTimeout(giveUp);
-    if (outcome.kind === 'opened') recordPr(kind, path, { action, number: outcome.number, url: outcome.url, existing: outcome.existing, fake: outcome.fake, openedAt: performance.now() });
+    if (outcome.kind === 'opened') recordPr(kind, path, { action, number: outcome.number, url: outcome.url, existing: outcome.existing, fake: outcome.fake, openedAt: performance.now(), requestedAt });
     else setPrRequest(kind, path, { state: 'error', message: outcome.message });
   };
 
