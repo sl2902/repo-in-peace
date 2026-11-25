@@ -7,9 +7,9 @@ Each task: commit, tick, a short report of what was verified. The human runs the
 - [x] 1. The script (`frontend/src/tour/script.ts`)
   - [x] 1.1 `Step`, `Action`, `TOUR_GRAVES`, the seven steps with their fixed paths and poses; the state machine (`next`, `back`, `pause`, `resume`, `cameraInput`, `exit`, `stepDone`); `plannedSeconds(manifest)` from the app's own constants.
   - [x] 1.2 **P1, P2, P3**: steps in order with narration and a clip each, no `analyser/src/bin.ts`, every action's grave in `TOUR_GRAVES`; any event sequence keeps the state valid; the planned total 120 to 150 s (against a fake manifest until the real one exists, then the committed one).
-- [ ] 2. Snapshot state for the tour's graves (`store/pr-store.ts`)
-  - [ ] 2.1 `stashPrs(paths)` / `restorePrs()`; the found-open records and the session's for those paths, and the tour's preview records dropped on restore.
-  - [ ] 2.2 **P5**: stash then restore gives back the session exactly; while stashed none of the paths has a record.
+- [x] 2. Snapshot state for the tour's graves (`store/pr-store.ts`)
+  - [x] 2.1 `stashPrs(paths)` / `restorePrs()`; the found-open records and the session's for those paths, and the tour's preview records dropped on restore.
+  - [x] 2.2 **P5**: stash then restore gives back the session exactly; while stashed none of the paths has a record.
 - [ ] 3. The preview pull request
   - [ ] 3.1 A `preview` record (number 0) whose stake reads "PR preview" (`markerGlyphs`, the marker atlas gains the letters); the panel says "Preview: no pull request opened".
   - [ ] 3.2 **Examples**: the glyphs for a preview and for a number; the panel wording.

@@ -45,6 +45,8 @@ export function subscribePrSession(listener: () => void): () => void {
   return () => listeners.delete(entry);
 }
 
+let stashed: { keys: Set<string>; prs: Map<string, PrRecord> } | null = null;
+
 /** When a pull request found open on load "was opened": long enough ago that every animation is at its end. */
 export const FOUND_OPENED_AT = -1e9;
 
@@ -55,7 +57,13 @@ export function recordFoundPrs(found: ReadonlyArray<{ kind: GraveKind; path: str
   for (const { kind, path, record } of found) {
     const key = graveKey(kind, path);
     if (prs.has(key) || session.requests.has(key)) continue;
-    prs.set(key, Object.freeze({ ...record, openedAt: FOUND_OPENED_AT, found: true as const }));
+    const found = Object.freeze({ ...record, openedAt: FOUND_OPENED_AT, found: true as const });
+    // A tour is running on this grave (stashPrs): keep it for when the tour ends.
+    if (stashed?.keys.has(key)) {
+      if (!stashed.prs.has(key)) stashed.prs.set(key, found);
+      continue;
+    }
+    prs.set(key, found);
     changed = true;
   }
   if (!changed) return;
@@ -96,4 +104,39 @@ export function clearPrSession(): void {
 
 export function usePrSession(): PrSession {
   return useSyncExternalStore(subscribePrSession, getPrSession, getPrSession);
+}
+
+// ---- The tour's snapshot state (guided-tour spec) ----
+
+
+/**
+ * Takes every pull request record of these graves out of the session (found open on load, or opened in it), so they show as their
+ * data file says while the tour runs. `restorePrs` puts them back. A second stash before a restore is ignored.
+ */
+export function stashPrs(paths: readonly string[]): void {
+  if (stashed !== null) return;
+  const keys = new Set(paths.flatMap((p) => [graveKey('file', p), graveKey('ghost', p)]));
+  const kept = new Map<string, PrRecord>();
+  const prs = new Map(session.prs);
+  for (const key of keys) {
+    const record = prs.get(key);
+    if (record) kept.set(key, record);
+    prs.delete(key);
+  }
+  stashed = { keys, prs: kept };
+  session = { prs, requests: session.requests };
+  notify();
+}
+
+/** Drops whatever the tour recorded for its graves (its previews) and puts the stashed records back. */
+export function restorePrs(): void {
+  if (stashed === null) return;
+  const prs = new Map(session.prs);
+  for (const key of stashed.keys) prs.delete(key);
+  for (const [key, record] of stashed.prs) prs.set(key, record);
+  const requests = new Map(session.requests);
+  for (const key of stashed.keys) requests.delete(key);
+  stashed = null;
+  session = { prs, requests };
+  notify();
 }

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { clearPrSession, getPrSession, graveKey, recordPr, setPrRequest, subscribePrSession } from './pr-store';
+import fc from 'fast-check';
+import { recordFoundPrs } from './pr-store';
+import { clearPrSession, getPrSession, graveKey, recordPr, restorePrs, setPrRequest, stashPrs, subscribePrSession, type PrRecord } from './pr-store';
 
 afterEach(() => clearPrSession());
 const record = { action: 'bury' as const, number: 4, url: null, existing: false, fake: true, openedAt: 10 };
@@ -41,4 +43,34 @@ describe('the session store', () => {
     clearPrSession();
     expect(getPrSession().prs.size).toBe(0);
   });
+});
+
+describe('P5: the tour\'s snapshot state', () => {
+  const rec = (n: number, found = false): PrRecord => ({ action: 'bury', number: n, url: null, existing: found, fake: true, openedAt: n, ...(found ? { found: true as const } : {}) });
+  it('stash then restore gives back the session exactly; while stashed, none of the paths has a record', () => {
+    fc.assert(
+      fc.property(fc.subarray(['a.ts', 'b.ts', 'c.ts', 'd.ts']), fc.subarray(['a.ts', 'b.ts', 'c.ts', 'd.ts']), fc.boolean(), (inSession, toStash, preview) => {
+        clearPrSession();
+        inSession.forEach((p, i) => recordPr('file', p, rec(i + 1, i % 2 === 0)));
+        const before = getPrSession().prs;
+        stashPrs(toStash);
+        for (const p of toStash) expect(getPrSession().prs.has(graveKey('file', p))).toBe(false);
+        for (const p of inSession.filter((x) => !toStash.includes(x))) expect(getPrSession().prs.has(graveKey('file', p))).toBe(true);
+        if (preview && toStash[0]) recordPr('file', toStash[0], rec(99)); // the tour's preview
+        restorePrs();
+        expect([...getPrSession().prs].sort()).toEqual([...before].sort());
+      }),
+    );
+    clearPrSession();
+  });
+});
+
+it('a pull request found open while the tour runs is kept for when it ends', () => {
+  clearPrSession();
+  stashPrs(['a.ts']);
+  recordFoundPrs([{ kind: 'file', path: 'a.ts', record: { action: 'bury', number: 4, url: null, existing: true, fake: false } }]);
+  expect(getPrSession().prs.has(graveKey('file', 'a.ts'))).toBe(false);
+  restorePrs();
+  expect(getPrSession().prs.get(graveKey('file', 'a.ts'))).toMatchObject({ number: 4, found: true });
+  clearPrSession();
 });
