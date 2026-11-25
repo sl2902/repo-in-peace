@@ -32,6 +32,7 @@ The tour runs in one graveyard, `demo.repoinpeace` (Repo In Peace itself, at sna
 The tour SHALL never visit, select or act on `analyser/src/bin.ts` (a known Knip miss: it is the npx entry, shown cracked).
 
 ## 4. Bury and Resurrect in the tour
+0. During the tour its graves SHALL start in their snapshot state, ignoring any open pull request (found on load, or opened earlier in the session); the live state SHALL be shown again when the tour ends or is exited.
 1. By default both SHALL be previews: the animations and sounds play, no request reaches the PR function, and the stake reads "PR preview".
 2. With `?tour=real` in the address, both SHALL open real pull requests through the normal flow and its limits.
 3. The narration SHALL describe the real behaviour either way.

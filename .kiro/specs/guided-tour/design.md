@@ -42,6 +42,7 @@ The seven steps of the requirements, with fixed paths: `Landing.tsx`, `witch.ts`
 - **Controls:** a small bar above the captions: Pause/Resume, Back, Next, Exit (Esc). Camera input (the same drag, scroll and fly-key signals the result shot uses, `scene/camera-input.ts`) pauses and shows Resume tour.
 - **Panels:** the tour opens the legend and the detail panel as its steps need, through the panel store, and calls `resetPanels()` at the end and on Exit.
 - **Preview Bury and Resurrect:** in preview mode the tour does not call PrAction's `open`. It records a session pull request itself (`recordPr` with `fake: true`, `preview: true`, number 0), so every animation, sound and the result shot run as for a real one, and the stake's plaque reads "PR preview" (`markerGlyphs` gains the letters). No request reaches `/api/pr`. With `?tour=real`, the tour presses Bury/Resurrect and confirms through PrAction, so a real pull request opens under the normal limits.
+- **Snapshot state, not live state:** the tour must not depend on what pull requests are open. When it starts, it takes every pull request record of its graves out of the session (`stashPrs(paths)` in `store/pr-store.ts`: the found-open overlay and any of this session's), so `make-brand.mjs` stands and `useGraveyardLoad.ts` floats as the data file says, whatever a judge or a `?tour=real` recording did before. The graves are those the script names (`TOUR_GRAVES`, the six above). When the tour ends or is exited, its own preview records are dropped and the stashed ones put back (`restorePrs`), so the scene shows the live state again. In `?tour=real` mode, a Bury on a grave whose pull request is still open on GitHub returns that pull request ("already open"), and the animation runs as for a new one.
 - **Reduced motion:** flights and the pan become cuts (`jump`), the animations end at once as they already do; the steps then last as long as their narration.
 - **Determinism:** fixed paths and poses, no randomness in the tour; the scene's own random parts (the witch's schedule, owl) are seeded already. The opening rise and the boot typing run at their fixed pace.
 
@@ -69,7 +70,8 @@ The seven steps of the requirements, with fixed paths: `Landing.tsx`, `witch.ts`
 
 | # | Property |
 | --- | --- |
-| P1 | Steps in order; every step has narration and a manifest clip; no step visits `analyser/src/bin.ts` |
+| P1 | Steps in order; every step has narration and a manifest clip; no step visits `analyser/src/bin.ts`; every grave an action names is in `TOUR_GRAVES` |
+| P5 | `stashPrs` then `restorePrs` gives back the session exactly as it was, for any session and any set of paths; while stashed, none of those paths has a record |
 | P2 | For any sequence of events, the state machine stays valid: step in range, Exit always ends it, Pause then Resume returns to playing, Back at step 0 and Next at the end are no-ops |
 | P3 | The planned total is 120 to 150 s for the committed manifest |
 | P4 | The narration script regenerates exactly the steps whose hash changed or whose file is missing (fake client) |
@@ -81,6 +83,7 @@ The seven steps of the requirements, with fixed paths: `Landing.tsx`, `witch.ts`
 - Exit and Esc stop it at once (no audio playing, no captions, panels collapsed).
 - A camera drag pauses it; Resume continues.
 - Under reduced motion it completes.
+- With `make-brand.mjs` already showing an open pull request (the open list answers with one), the tour's Bury step still starts on a standing stone, runs the gravedigger, ends on the mound; after Exit the live open pull request is shown again.
 - Screenshots: steps 3, 4, 5, 6 and the end card.
 
 ## For the user

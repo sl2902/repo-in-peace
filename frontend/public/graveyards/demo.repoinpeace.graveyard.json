@@ -2756,7 +2756,7 @@
       "decayState": "fresh",
       "hot": false,
       "importedBy": [],
-      "eulogy": "Here lies make-brand.mjs, a logo’s creator, now at rest. Nothing in the project imports it, and nothing runs it."
+      "eulogy": "Here lies make-brand.mjs, a logo’s creator, now at rest. Nothing in the project imports it, and no package script runs it."
     },
     {
       "path": "frontend/scripts/make-cursors.mjs",

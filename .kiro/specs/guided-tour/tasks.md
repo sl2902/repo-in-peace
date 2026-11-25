@@ -1,0 +1,34 @@
+# Guided tour (narrated): tasks
+
+Each task: commit, tick, a short report of what was verified. The human runs the narration script, installs, the full suites and deploys.
+
+## Part 1: pure
+
+- [ ] 1. The script (`frontend/src/tour/script.ts`)
+  - [ ] 1.1 `Step`, `Action`, `TOUR_GRAVES`, the seven steps with their fixed paths and poses; the state machine (`next`, `back`, `pause`, `resume`, `cameraInput`, `exit`, `stepDone`); `plannedSeconds(manifest)` from the app's own constants.
+  - [ ] 1.2 **P1, P2, P3**: steps in order with narration and a clip each, no `analyser/src/bin.ts`, every action's grave in `TOUR_GRAVES`; any event sequence keeps the state valid; the planned total 120 to 150 s (against a fake manifest until the real one exists, then the committed one).
+- [ ] 2. Snapshot state for the tour's graves (`store/pr-store.ts`)
+  - [ ] 2.1 `stashPrs(paths)` / `restorePrs()`; the found-open records and the session's for those paths, and the tour's preview records dropped on restore.
+  - [ ] 2.2 **P5**: stash then restore gives back the session exactly; while stashed none of the paths has a record.
+- [ ] 3. The preview pull request
+  - [ ] 3.1 A `preview` record (number 0) whose stake reads "PR preview" (`markerGlyphs`, the marker atlas gains the letters); the panel says "Preview: no pull request opened".
+  - [ ] 3.2 **Examples**: the glyphs for a preview and for a number; the panel wording.
+
+## Part 2: the narration audio
+
+- [ ] 4. `frontend/scripts/make-narration.mjs`
+  - [ ] 4.1 Settings at the top; per-step hash; `--only`, `--force` (with confirmation alone), `--dry-run`; the OpenAI call through a passed-in client; MP3 duration from its frames; the manifest; the summary.
+  - [ ] 4.2 **P4** with a fake client: unchanged steps never sent; one changed step regenerates exactly that file; `--dry-run` sends nothing; the counts in the summary.
+  - **Run (yours):** `cd frontend && OPENAI_API_KEY=… node scripts/make-narration.mjs --dry-run`, then without `--dry-run`; commit `public/tour/`.
+
+## Part 3: the runner
+
+- [ ] 5. `frontend/src/tour/Tour.tsx`: `?tour` / `?tour=real`; Take the tour starts it; the actions against the app (boot, opening, pan, fly with the legend highlight, select, bury/resurrect in preview or real, result shot always, overview, end card); audio per step following the sound toggle; captions with the AI-voice note; the control bar and Esc; camera input pauses; panels reset at the end; snapshot state stashed at the start and restored at the end; reduced motion as cuts.
+- [ ] 6. The end card: "Repo In Peace", "Repo In Peace found its own dead code. Try it on yours.", the npx command, the live URL, the GitHub link, "Built with Kiro for Kiroween 2026"; Enter the graveyard and Replay tour.
+
+## Part 4: checks and docs
+
+- [ ] 7. **Browser checks** (`e2e/tour.spec.ts`, fake 1 s clips): end to end to the end card with captions equal to the source; no `POST /api/pr` in preview, "PR preview" on the stake; Exit and Esc stop it cleanly; a drag pauses and Resume continues; reduced motion completes; with `make-brand.mjs` showing an open pull request, the Bury step still starts on a standing stone and ends on the mound, and after Exit the open pull request shows again.
+- [ ] 8. **Screenshots**: steps 3 (stones), 4 (cracked, panel), 5 (bury result), 6 (resurrect result) and the end card, at 1280 × 720.
+- [ ] 9. Docs: `README.md` (Take the tour), `frontend/README.md` (the tour, the narration script), `docs/credits.md` (AI-generated narration voice, OpenAI), `docs/kiro-notes.md` (the spec).
+- [ ] 10. **Yours:** generate the narration (task 4), run `npm test` and `npm run e2e`, record one run with `?tour=real`, deploy.
