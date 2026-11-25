@@ -2688,7 +2688,7 @@
         "kind": "test",
         "label": "test"
       },
-      "eulogy": "In the shadows, a weathered sentinel still watches over the ancient stones. Its light may dim, but its purpose endures."
+      "eulogy": "In the shadows, a busy sentinel still watches over the ancient stones. Its checks keep every crack and candle true."
     },
     {
       "path": "frontend/e2e/trees.spec.ts",
@@ -3714,7 +3714,7 @@
           "path": "frontend/src/scene/Witch.tsx"
         }
       ],
-      "eulogy": "The night holds steady, a canvas of stars and shadows. Though silent, its hues and lights guide the unseen paths."
+      "eulogy": "The night holds steady, a canvas of stars and shadows. Its hues and lights, often retuned, guide fourteen files along the unseen paths."
     },
     {
       "path": "frontend/src/model/boot-script.test.ts",
@@ -9397,7 +9397,7 @@
           "path": "frontend/src/App.tsx"
         }
       ],
-      "eulogy": "A stalwart of the UI, long in service but still seen. Panels and sorts, filters and fades—still standing firm."
+      "eulogy": "A stalwart of the UI, busy and still seen. Panels and sorts, filters and fades, still standing firm."
     },
     {
       "path": "frontend/src/ui/PerfStats.tsx",
