@@ -25,6 +25,10 @@ export interface SceneRegistration {
   screenBoxOf: (path: string) => ScreenBox | null;
   /** True while a flight is moving the camera. */
   isFlying: () => boolean;
+  /** The result shot's pose for a grave with a Bury or Resurrect (model/clear-view.ts, `clearResultPose`). */
+  resultPoseFor?: (path: string) => CameraPose | undefined;
+  /** Puts the camera at this pose at once (a cut, under reduced motion). */
+  jump?: (to: CameraPose) => void;
   /** Moves the picture sideways by this many pixels (positive to the right) with a short flight, measured at this item's depth. */
   nudge: (pixels: number, path: string) => void;
 }
@@ -40,6 +44,20 @@ export function registerScene(registration: SceneRegistration): () => void {
   return () => {
     if (registered === registration) registered = null;
   };
+}
+
+/**
+ * The result shot after a Bury or Resurrect: eases the camera (a 1 s flight) to a view of the mound or the new stone and its plaque,
+ * or cuts there under reduced motion. What is still in the way fades while the grave is in focus.
+ * @returns whether the camera moved
+ */
+export function showResult(path: string, reducedMotion: boolean): boolean {
+  const pose = registered?.resultPoseFor?.(path);
+  if (!registered || pose === undefined) return false;
+  if (reducedMotion && registered.jump) registered.jump(pose);
+  else registered.fly(pose);
+  setFlownTo(path);
+  return true;
 }
 
 /**

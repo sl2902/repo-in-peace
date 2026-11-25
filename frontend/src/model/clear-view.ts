@@ -3,7 +3,7 @@ import { FENCE_POST, FENCE_RAIL, fenceInstances } from './fences';
 import { clampPose, type CameraLimits } from './fly-controls';
 import { STONE_D, STONE_W } from './layout-constants';
 import { PICK_PADDING, rayBoxDistance } from './pick';
-import { PLATE_H, PLATE_W, STAKE_H, stakeSpot, type GraveOverride } from './pr-scene';
+import { MOUND_HALF_D, MOUND_HALF_W, MOUND_H, PLATE_H, PLATE_W, STAKE_H, risenHeight, slotOf, stakeSpot, type GraveOverride } from './pr-scene';
 import type { SceneModel } from './scene-model';
 import { plaqueBox } from './sign-fade';
 import type { OccluderBox } from './sign-occlusion';
@@ -104,6 +104,71 @@ export function plaqueFaceOf(o: GraveOverride, model: Pick<SceneModel, 'stones' 
   const points: Vec3[] = [];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) points.push(vec3(x0 + (x1 - x0) * (0.06 + (0.88 * i) / 3), y0 + (y1 - y0) * (0.15 + 0.35 * j), z));
   return { path: o.path, points, centre: vec3(foot.x, (y0 + y1) / 2, z), radius: Math.hypot(x1 - x0, y1 - y0) / 2 };
+}
+
+/**
+ * What a Bury's or Resurrect's result shot must show (result shot request): the mound's top (a Bury) or the new stone's face (a
+ * Resurrect), and the plaque on its stake, as one set of points for the clear-view test.
+ */
+export function resultFaceOf(o: GraveOverride, model: Pick<SceneModel, 'stones' | 'ghosts'>): Face {
+  const plaque = plaqueFaceOf(o, model);
+  const { x, z } = slotOf(o, model);
+  const body: Vec3[] = [];
+  if (o.kind === 'buried') {
+    for (const u of [-0.7, 0, 0.7]) for (const w of [-0.6, 0, 0.6]) body.push(vec3(x + u * MOUND_HALF_W, MOUND_H * 0.7, z + w * MOUND_HALF_D));
+  } else {
+    const h = risenHeight(model as Pick<SceneModel, 'stones'>);
+    for (const u of [-0.4, 0, 0.4]) for (const v of [0.2, 0.5, 0.8]) body.push(vec3(x + u * STONE_W, h * v, z + STONE_D / 2 + 0.02));
+  }
+  const points = [...body, ...plaque.points];
+  const centre = vec3((plaque.centre.x + x) / 2, plaque.centre.y / 2 + 0.1, (plaque.centre.z + z) / 2);
+  const radius = Math.max(...points.map((p) => distance(p, centre)));
+  return { path: o.path, points, centre, radius };
+}
+
+/** The plaque's height on the screen, in pixels, from a camera here, for a window `height` pixels tall at field of view `fovY` (degrees). */
+export function plaquePixels(camera: Vec3, o: GraveOverride, model: Pick<SceneModel, 'stones' | 'ghosts'>, fovY: number, height: number): number {
+  const face = plaqueFaceOf(o, model);
+  const top = vec3(face.centre.x, STAKE_H, face.centre.z);
+  const bottom = vec3(face.centre.x, STAKE_H - PLATE_H, face.centre.z);
+  const toTop = sub(top, camera);
+  const toBottom = sub(bottom, camera);
+  const angle = Math.acos(Math.max(-1, Math.min(1, (toTop.x * toBottom.x + toTop.y * toBottom.y + toTop.z * toBottom.z) / (Math.hypot(toTop.x, toTop.y, toTop.z) * Math.hypot(toBottom.x, toBottom.y, toBottom.z)))));
+  // The plaque faces +z: seen from the side it is foreshortened, but its height is not; from behind it can't be read.
+  const facing = face.centre.z < camera.z ? 1 : 0;
+  return (facing * angle * height) / (2 * Math.tan((fovY * Math.PI) / 360));
+}
+
+/** At least this many pixels tall at 720 px, so "PR #N" can be read. */
+export const RESULT_PLAQUE_PX = 24;
+
+/**
+ * The result shot's pose: the first of flyTo's candidates (and a nearer set) from which the mound or new stone and the plaque are all
+ * in sight, and the plaque is at least RESULT_PLAQUE_PX tall at 720 px; else, of those tall enough, the one with the fewest in the
+ * way (they fade); else the one with the fewest in the way.
+ */
+export function clearResultPose(
+  model: Pick<SceneModel, 'flyTargets' | 'stones' | 'ghosts'>,
+  o: GraveOverride,
+  limits: CameraLimits,
+  occluders: readonly Occluder[],
+  fovY: number,
+): { pose: CameraPose; blockers: Occluder[] } | null {
+  const face = resultFaceOf(o, model);
+  const base = flyCandidates(model, o.path, limits);
+  if (base.length === 0) return null;
+  // The same directions at two thirds of the distance too: the plaque is small.
+  const nearer = base.map((p) => clampPose({ position: add(p.target, scale(sub(p.position, p.target), 0.67)), target: p.target }, limits));
+  let tallBest: { pose: CameraPose; blockers: Occluder[] } | null = null;
+  let anyBest: { pose: CameraPose; blockers: Occluder[] } | null = null;
+  for (const pose of [...base, ...nearer]) {
+    const blockers = blockersOf(pose.position, face, occluders);
+    const tall = plaquePixels(pose.position, o, model, fovY, 720) >= RESULT_PLAQUE_PX;
+    if (tall && blockers.length === 0) return { pose, blockers };
+    if (tall && (tallBest === null || blockers.length < tallBest.blockers.length)) tallBest = { pose, blockers };
+    if (anyBest === null || blockers.length < anyBest.blockers.length) anyBest = { pose, blockers };
+  }
+  return tallBest ?? anyBest;
 }
 
 /** The boxes that stand between the camera and any point of the face (the grave's own box never counts). */

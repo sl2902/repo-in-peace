@@ -95,13 +95,14 @@ test('a held Bury: he appears beside the grave and digs while waiting; on succes
   expect(calls1 - calls0).toBeGreaterThan(0);
   expect(calls1 - calls0).toBeLessThanOrEqual(6);
 
-  const phases = await watchPhases(page);
-  expect(phases).toEqual(['dig', 'watch', 'pat', 'stake', 'exit', 'gone']);
+  // The camera holds still while he works (the result shot comes once the stake stands: result-shot.spec.ts).
+  await expect.poll(async () => (await diggers(page))[0]?.phase, { timeout: 10_000, intervals: [30] }).toBe('pat');
+  expectSamePose(await pose(page), before);
+  const phases = ['dig', ...(await watchPhases(page))];
+  expect(phases).toEqual(['dig', 'pat', 'stake', 'exit', 'gone']);
   await expect(panel(page).getByRole('link', { name: /^Pull request #\d+/ })).toBeVisible();
   expect(await page.evaluate((p) => window.repoInPeace!.getOverrideFrame(p), stone.path)).toEqual({ kind: 'buried', sink: 1, mound: 1, stake: 1 });
-  // He's gone, and so are his draw calls; the camera never moved.
-  await page.waitForTimeout(200);
-  expectSamePose(await pose(page), before);
+  // He's gone, and so are his draw calls.
 });
 
 test('a refused Bury: he digs, stops, shakes his head and goes; the stone stays and the panel shows the error', async ({ page }) => {

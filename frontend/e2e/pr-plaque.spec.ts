@@ -47,7 +47,7 @@ for (const c of cases) {
 
     const problems: string[] = [];
     const check = async (view: string): Promise<number> => {
-      await page.waitForTimeout(900); // the fade runs over a few frames
+      await page.waitForTimeout(2000); // the result shot's flight (1 s), then the fade over a few frames
       const camera = (await page.evaluate(() => window.repoInPeace!.getPose())).position;
       const blockers = blockersOf(camera, face, occluders);
       if (blockers.length === 0) return 0;

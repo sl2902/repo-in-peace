@@ -120,3 +120,32 @@ describe('the pull request plaque, in the way of nothing', () => {
     expect(blockers).not.toContain(risen.path);
   });
 });
+
+describe('the result shot after a Bury or Resurrect', () => {
+  it('finds, for every unused stone and ghost of the three demos, a view where the plaque is at least 24 px tall at 720 px', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { sceneCameraLimits: limitsOf } = await import('./camera-bounds');
+    const { DEFAULT_FOV_Y } = await import('./camera-pose');
+    const { clearResultPose, plaquePixels, resultFaceOf, RESULT_PLAQUE_PX } = await import('./clear-view');
+    let clear = 0;
+    let total = 0;
+    for (const name of ['demo.oikosledger', 'demo.spatialql', 'demo.repoinpeace']) {
+      const model = buildSceneModel(JSON.parse(readFileSync(new URL(`../../public/graveyards/${name}.graveyard.json`, import.meta.url), 'utf8')));
+      const limits = limitsOf(model.layout.bounds, 1280 / 720);
+      const occluders = sceneOccluders(model);
+      const overrides: GraveOverride[] = [
+        ...model.stones.flatMap((s, index) => (s.file.unused ? [{ kind: 'buried' as const, path: s.file.path, index, number: 1, startedAt: 0 }] : [])),
+        ...model.ghosts.map((g, index) => ({ kind: 'risen' as const, path: g.ghost.path, index, number: 1, startedAt: 0 })),
+      ];
+      for (const o of overrides) {
+        const shot = clearResultPose(model, o, limits, occluders, DEFAULT_FOV_Y)!;
+        expect(shot, `${name} ${o.path}`).not.toBeNull();
+        expect(plaquePixels(shot.pose.position, o, model, DEFAULT_FOV_Y, 720), `${name} ${o.path}`).toBeGreaterThanOrEqual(RESULT_PLAQUE_PX);
+        total++;
+        if (blockersOf(shot.pose.position, resultFaceOf(o, model), occluders).length === 0) clear++;
+      }
+    }
+    // Most need no fading at all; the rest fade what is left in the way.
+    expect(clear / total).toBeGreaterThan(0.8);
+  });
+});

@@ -2,11 +2,12 @@ import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from 'react';
 import * as THREE from 'three';
-import type { CameraPose } from '../model/camera-pose';
+import { DEFAULT_FOV_Y, type CameraPose } from '../model/camera-pose';
 import { openingShot, safeEstablishingShot, type Shot } from '../model/framing';
 import { handoverShare, openingAt, playsOpening, settleShare } from '../model/opening-move';
 import { sceneCameraLimits } from '../model/camera-bounds';
-import { clearFlyPose, sceneOccluders } from '../model/clear-view';
+import { clearFlyPose, clearResultPose, sceneOccluders } from '../model/clear-view';
+import { currentOverrides } from './pr-overrides';
 import { MIN_TILT_DEG, boundsRadius, clampPose, flySpeed, isFast, moveCamera, movementFromKeys } from '../model/fly-controls';
 import type { SceneModel } from '../model/scene-model';
 import { lerp, vec3 } from '../model/vec3';
@@ -221,6 +222,20 @@ export function CameraRig({ model }: { model: SceneModel }) {
         },
         isFlying: () => flight.current.phase === 'flying',
         poseFor: (path: string) => clearFlyPose(model, path, limits, occluders)?.pose,
+        resultPoseFor: (path: string) => {
+          const o = currentOverrides(model).find((x) => x.path === path);
+          return o === undefined ? undefined : clearResultPose(model, o, limits, occluders, camera instanceof THREE.PerspectiveCamera ? camera.fov : DEFAULT_FOV_Y)?.pose;
+        },
+        jump: (to: CameraPose) => {
+          const orbit = controls.current;
+          if (!orbit) return;
+          endOpening.current();
+          flight.current = IDLE;
+          const at = clampPose(to, limits);
+          camera.position.set(at.position.x, at.position.y, at.position.z);
+          orbit.target.set(at.target.x, at.target.y, at.target.z);
+          orbit.update();
+        },
         nudge: (pixels: number, path: string) => {
           const orbit = controls.current;
           const box = model.pickTargets.find((t) => t.path === path);

@@ -16,8 +16,8 @@ import type { SceneModel } from './scene-model';
 
 export type GraveOverride =
   /** `stakeAt`: with a gravedigger, the stake rises when he plants it, this many seconds after `startedAt`; else with the mound. */
-  | { kind: 'buried'; path: string; index: number; number: number; startedAt: number; stakeAt?: { at: number; duration: number } }
-  | { kind: 'risen'; path: string; index: number; number: number; startedAt: number };
+  | { kind: 'buried'; path: string; index: number; number: number; startedAt: number; stakeAt?: { at: number; duration: number }; found?: true }
+  | { kind: 'risen'; path: string; index: number; number: number; startedAt: number; found?: true };
 
 export interface BuryFrame {
   /** 0 standing, 1 under the ground. */
@@ -76,7 +76,7 @@ const easeIn = (t: number): number => t * t * t;
 const easeInOut = (t: number): number => 0.5 - 0.5 * Math.cos(Math.PI * t);
 
 /** The session's pull requests that change this scene: a Bury on one of its stones, a Resurrect on one of its ghosts. By path. */
-export function overridesOf(model: Pick<SceneModel, 'lookup'>, prs: ReadonlyMap<string, { action: string; number: number; openedAt: number }>): GraveOverride[] {
+export function overridesOf(model: Pick<SceneModel, 'lookup'>, prs: ReadonlyMap<string, { action: string; number: number; openedAt: number; found?: boolean }>): GraveOverride[] {
   const out: GraveOverride[] = [];
   for (const [key, pr] of prs) {
     const kind = key.startsWith('file:') ? 'file' : key.startsWith('ghost:') ? 'ghost' : null;
@@ -84,8 +84,8 @@ export function overridesOf(model: Pick<SceneModel, 'lookup'>, prs: ReadonlyMap<
     const path = key.slice(kind.length + 1);
     const entry = model.lookup.get(path);
     if (entry === undefined || entry.kind !== kind) continue;
-    if (kind === 'file' && pr.action === 'bury') out.push({ kind: 'buried', path, index: entry.index, number: pr.number, startedAt: pr.openedAt });
-    if (kind === 'ghost' && pr.action === 'resurrect') out.push({ kind: 'risen', path, index: entry.index, number: pr.number, startedAt: pr.openedAt });
+    if (kind === 'file' && pr.action === 'bury') out.push({ kind: 'buried', path, index: entry.index, number: pr.number, startedAt: pr.openedAt, ...(pr.found ? { found: true as const } : {}) });
+    if (kind === 'ghost' && pr.action === 'resurrect') out.push({ kind: 'risen', path, index: entry.index, number: pr.number, startedAt: pr.openedAt, ...(pr.found ? { found: true as const } : {}) });
   }
   return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }

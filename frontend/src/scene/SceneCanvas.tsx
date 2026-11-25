@@ -20,6 +20,7 @@ import { SignLayer } from '../ui/SignLayer';
 import { Ghosts } from './Ghosts';
 import { Gravediggers } from './Gravedigger';
 import { SoundDriver } from './SoundDriver';
+import { ResultShot } from './ResultShot';
 import { PrMarkers } from './PrMarkers';
 import { RisenStones } from './RisenStones';
 import { overridesOf } from '../model/pr-scene';
@@ -63,6 +64,7 @@ export function SceneCanvas({ model }: { model: SceneModel }) {
         <PrOverrideMeshes model={model} />
         <Gravediggers model={model} />
         <SoundDriver model={model} />
+        <ResultShot model={model} />
         <Mist model={model} />
         <SelectionRing model={model} />
         <Picker model={model} />
