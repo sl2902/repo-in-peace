@@ -142,3 +142,52 @@ test('a fly key during the result shot ends it at once, short of where it was go
   await page.waitForTimeout(300);
   expect(apart(await pose(page), end), 'and nothing moves the camera afterwards').toBeLessThan(0.05);
 });
+
+test('plain clicks during the dig (on the grave itself, then on empty space) still get the result shot; selecting another grave skips it', async ({ page }) => {
+  for (const [label, act, expectShot] of [
+    ['a plain click on the grave', async (p: Page, path: string) => {
+      // A point of its box that picking gives to it (from the overview, a nearer stone covers its middle): its top edge, tried
+      // left to right, checked by hovering first.
+      const m = buildSceneModel(load('demo.repoinpeace'));
+      const s = m.stones[m.lookup.get(path)!.index]!.layout;
+      const tries: Array<{ x: number; y: number }> = [];
+      for (const h of [0.95, 0.85, 0.75]) {
+        for (const dx of [-0.5, -0.25, 0, 0.25, 0.5]) {
+          const pt = await p.evaluate(([x, y, z]) => window.repoInPeace!.projectPoint(x!, y!, z!), [s.x + dx, s.height * h, s.z]);
+          if (pt) tries.push(pt);
+        }
+      }
+      for (const t of tries) {
+        await p.mouse.move(t.x, t.y);
+        await p.waitForTimeout(80);
+        if ((await p.locator('.hover-label .hover-name').textContent().catch(() => null)) === 'make-brand.mjs') {
+          await p.mouse.down();
+          await p.mouse.up();
+          expect(await p.evaluate(() => window.repoInPeace!.getSelection())).toEqual({ kind: 'file', path });
+          return;
+        }
+      }
+      throw new Error('no point of the grave could be clicked');
+    }, true],
+    ['a plain click on empty space', async (p: Page) => {
+      await p.mouse.move(640, 90);
+      await p.mouse.down();
+      await p.mouse.move(642, 91); // under the click distance
+      await p.mouse.up();
+    }, true],
+    ['selecting another grave', async (p: Page) => {
+      await p.evaluate(() => window.repoInPeace!.select({ kind: 'file', path: 'frontend/src/App.tsx' }));
+    }, false],
+  ] as const) {
+    const path = 'frontend/scripts/make-brand.mjs';
+    await buryFromOverview(page, path, 1500);
+    await page.waitForTimeout(500);
+    await act(page, path);
+    const after = await pose(page);
+    await staked(page, path);
+    await page.waitForTimeout(1600);
+    const moved = apart(await pose(page), after);
+    if (expectShot) expect(moved, `${label}: the result shot played`).toBeGreaterThan(0.5);
+    else expect(moved, `${label}: no result shot`).toBeLessThan(0.05);
+  }
+});

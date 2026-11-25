@@ -4,6 +4,7 @@ import type { SceneModel } from '../model/scene-model';
 import { isReducedMotion } from './animation-clock';
 import { showResult } from './api';
 import { lastCameraInputAt } from './camera-input';
+import { getSelection } from '../store/selection-store';
 import { getPrSession, graveKey } from '../store/pr-store';
 import { currentOverrides, frameOf } from './pr-overrides';
 
@@ -26,6 +27,9 @@ export function ResultShot({ model }: { model: SceneModel }) {
       // Not when the user has moved the camera since confirming: they are looking where they chose.
       const requestedAt = getPrSession().prs.get(graveKey(o.kind === 'buried' ? 'file' : 'ghost', o.path))?.requestedAt ?? 0;
       if (lastCameraInputAt() > requestedAt) continue;
+      // Nor when another grave has been selected meanwhile (a cleared selection is fine: an empty-ground click).
+      const selected = getSelection();
+      if (selected !== null && selected.path !== o.path) continue;
       showResult(o.path, isReducedMotion());
     }
   });

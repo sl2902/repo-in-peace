@@ -14,6 +14,7 @@ import { lerp, vec3 } from '../model/vec3';
 import { registerScene } from './api';
 import { IDLE, cancelFlight, startFlight, stepFlight, type FlightState } from './flight';
 import { markCameraInput } from './camera-input';
+import { CLICK_MAX_DISTANCE_PX } from '../model/pointer-gesture';
 import { applyLensShift } from './lens-shift';
 import { prefersReducedMotion } from './reduced-motion';
 import { useFlyKeys } from './useFlyKeys';
@@ -102,7 +103,30 @@ export function CameraRig({ model }: { model: SceneModel }) {
     window.addEventListener('keydown', end);
     element.addEventListener('pointerdown', end);
     element.addEventListener('wheel', end, { passive: true });
+    // The user moving the camera, for the result shot (scene/camera-input.ts): a scroll, or a drag past the click distance.
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent): void => {
+      down = { x: e.clientX, y: e.clientY };
+    };
+    const onMove = (e: PointerEvent): void => {
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > CLICK_MAX_DISTANCE_PX) {
+        markCameraInput();
+        down = null;
+      }
+    };
+    const onUp = (): void => {
+      down = null;
+    };
+    const onWheel = (): void => markCameraInput();
+    element.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    element.addEventListener('wheel', onWheel, { passive: true });
     return () => {
+      element.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      element.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', end);
       element.removeEventListener('pointerdown', end);
       element.removeEventListener('wheel', end);
@@ -359,9 +383,9 @@ export function CameraRig({ model }: { model: SceneModel }) {
       minDistance={3}
       maxDistance={limits.maxDistance}
       onStart={() => {
-        // A drag or a scroll: it ends any flight (the result shot's too) and counts as the user moving the camera.
+        // A press or a scroll on the scene ends any flight (the result shot's too). Only a real drag or a scroll counts as the user
+        // moving the camera (below): a plain click does not.
         flight.current = cancelFlight();
-        markCameraInput();
         endOpening.current();
       }}
     />
