@@ -37,8 +37,13 @@ export interface RunDeps {
   concurrency: number;
   people: People;
   log: (message: string) => void;
-  /** Called for each new eulogy once the model check has passed, so a run that fails the check keeps nothing. */
+  /**
+   * Called for each new eulogy once the model check has passed, so a run that fails the check keeps nothing. Also with "" for a grave
+   * whose answers were rejected twice, so the cache remembers it failed.
+   */
   onNew?: (key: string, eulogy: string) => void;
+  /** Ask again about graves the cache says failed before (--eulogy-retry-empty). Otherwise they are left empty and not asked. */
+  retryFailed?: boolean;
   /** The clock for the progress line; tests pass their own. */
   now?: () => number;
 }
@@ -53,7 +58,8 @@ const PROGRESS_EVERY_MS = 1000;
 type Outcome =
   | { kind: 'cached'; eulogy: string }
   | { kind: 'written'; eulogy: string; key: string }
-  | { kind: 'rejected'; reason: string }
+  | { kind: 'rejected'; reason: string; retried: boolean }
+  | { kind: 'failed before' }
   | { kind: 'failed'; reason: string; timedOut: boolean }
   | { kind: 'not run' };
 
@@ -86,11 +92,13 @@ export async function runEulogies(jobs: ReadonlyArray<EulogyJob>, deps: RunDeps)
     let answered = 0;
     for (const outcome of outcomes) {
       if (outcome === undefined) return; // an earlier job is still running: not decided yet
-      if (outcome.kind === 'written') {
+      // A eulogy written now, or one this model wrote before (from the cache): the model works, and the check passes.
+      if (outcome.kind === 'written' || outcome.kind === 'cached') {
         check = 'passed';
         break;
       }
-      if (outcome.kind === 'rejected' && ++answered === MODEL_CHECK_ANSWERS) {
+      // Graves that failed before say nothing about the model: only fresh graves' answers count.
+      if (outcome.kind === 'rejected' && !outcome.retried && ++answered === MODEL_CHECK_ANSWERS) {
         check = 'failed';
         return;
       }
@@ -108,6 +116,8 @@ export async function runEulogies(jobs: ReadonlyArray<EulogyJob>, deps: RunDeps)
     const key = cacheKey(deps.model, EULOGY_VERSIONS, job.input);
     const hit = deps.cache.get(key);
     if (hit !== undefined && hit !== '') return { kind: 'cached', eulogy: hit };
+    const failedBefore = hit === '';
+    if (failedBefore && !deps.retryFailed) return { kind: 'failed before' };
     let lastReason = '';
     for (const retry of [false, true]) {
       let raw: string;
@@ -125,7 +135,8 @@ export async function runEulogies(jobs: ReadonlyArray<EulogyJob>, deps: RunDeps)
       }
       lastReason = cleaned.reason;
     }
-    return { kind: 'rejected', reason: lastReason };
+    keep(key, ''); // remembered as failed, so the next run doesn't ask again unless told to
+    return { kind: 'rejected', reason: lastReason, retried: failedBefore };
   };
 
   const progress = (): void => {
@@ -163,6 +174,7 @@ export async function runEulogies(jobs: ReadonlyArray<EulogyJob>, deps: RunDeps)
   let timedOut = 0;
   let failed = 0;
   let notRun = 0;
+  let skippedFailed = 0;
   sorted.forEach((job, i) => {
     const outcome = outcomes[i]!;
     switch (outcome.kind) {
@@ -183,6 +195,10 @@ export async function runEulogies(jobs: ReadonlyArray<EulogyJob>, deps: RunDeps)
         else failed++;
         result.empty.push({ path: job.path, reason: outcome.timedOut ? 'timed out' : `request failed: ${outcome.reason}` });
         break;
+      case 'failed before':
+        skippedFailed++;
+        result.empty.push({ path: job.path, reason: 'failed before (--eulogy-retry-empty asks again)' });
+        break;
       case 'not run':
         notRun++;
         result.empty.push({ path: job.path, reason: 'not run (Ollama stopped answering)' });
@@ -196,6 +212,7 @@ export async function runEulogies(jobs: ReadonlyArray<EulogyJob>, deps: RunDeps)
     timedOut > 0 ? `${timedOut} timed out` : '',
     failed > 0 ? `${failed} failed` : '',
     notRun > 0 ? `${notRun} not run` : '',
+    skippedFailed > 0 ? `${skippedFailed} failed before, not asked again` : '',
   ].filter((p) => p !== '');
   deps.log(
     `Eulogies: ${result.written} written, ${result.cached} from the cache, ${result.empty.length} left empty` +

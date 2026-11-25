@@ -3,7 +3,8 @@ import { writeFileAtomic } from './write-output';
 
 /**
  * The eulogy cache file (eulogies spec, Req 6.4): `{ version: 1, entries: { <cache key>: { eulogy, model, at } } }`. One file serves
- * every repository and model; the key already says which.
+ * every repository and model; the key already says which. An entry with an empty eulogy records a grave whose answers were rejected,
+ * so a re-run leaves it empty instead of asking again (unless --eulogy-retry-empty).
  */
 
 export interface CacheEntry {
@@ -40,7 +41,7 @@ export async function readEulogyCache(path: string, log: (message: string) => vo
     const entries: CacheEntries = new Map();
     for (const [key, entry] of Object.entries(file.entries)) {
       if (!isEntry(entry)) throw new Error();
-      if (entry.eulogy !== '') entries.set(key, entry);
+      entries.set(key, entry);
     }
     return entries;
   } catch {
@@ -49,12 +50,12 @@ export async function readEulogyCache(path: string, log: (message: string) => vo
   }
 }
 
-/** Writes every non-empty entry, keys sorted so the file changes only where the cache did. Atomic: a failed write leaves the old file. */
+/** Writes every entry (empty ones record failures), keys sorted so the file changes only where the cache did. Atomic: a failed write leaves the old file. */
 export async function writeEulogyCache(path: string, entries: CacheEntries): Promise<void> {
   const file: CacheFile = { version: 1, entries: {} };
   for (const key of [...entries.keys()].sort()) {
     const entry = entries.get(key)!;
-    if (entry.eulogy !== '') file.entries[key] = { eulogy: entry.eulogy, model: entry.model, at: entry.at };
+    file.entries[key] = { eulogy: entry.eulogy, model: entry.model, at: entry.at };
   }
   await writeFileAtomic(path, `${JSON.stringify(file, null, 2)}\n`);
 }

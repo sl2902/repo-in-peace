@@ -61,11 +61,10 @@ describe('the eulogy cache file', () => {
     expect(eulogiesOf(back)).toEqual(new Map([['a', 'Here lies a. It woke.'], ['b', 'Here lies b. It slept.']]));
   });
 
-  it('never stores an empty eulogy, and drops one found in a file', async () => {
+  it('keeps an empty eulogy, the record of a grave that failed, through a write and a read', async () => {
     const path = join(tempDir(), 'eulogies.json');
     await writeEulogyCache(path, new Map([['e', { eulogy: '', model: 'm', at: AT }], ['f', { eulogy: 'Here lies f.', model: 'm', at: AT }]]));
-    expect(Object.keys(JSON.parse(readFileSync(path, 'utf8')).entries)).toEqual(['f']);
-    writeFileSync(path, JSON.stringify({ version: 1, entries: { e: { eulogy: '', model: 'm', at: AT } } }));
-    expect((await readEulogyCache(path, () => {})).size).toBe(0);
+    expect(Object.keys(JSON.parse(readFileSync(path, 'utf8')).entries)).toEqual(['e', 'f']);
+    expect((await readEulogyCache(path, () => {})).get('e')).toEqual({ eulogy: '', model: 'm', at: AT });
   });
 });

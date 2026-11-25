@@ -25,6 +25,7 @@ const inputOf = (path: string): EulogyInput => ({
   ageDays: 3,
 });
 const jobOf = (path: string): EulogyJob => ({ path, input: inputOf(path) });
+const cacheKeyOf = (job: EulogyJob): string => cacheKey(MODEL, EULOGY_VERSIONS, job.input);
 const goodAnswer = (path: string): string => `The keeper of ${path.replace(/[^a-z]/g, ' ').trim() || 'a file'} watches the gate. It works well.`;
 const ticks = async (n: number): Promise<void> => {
   for (let i = 0; i < n; i++) await Promise.resolve();
@@ -123,15 +124,51 @@ describe('P12: the model check', () => {
     );
   });
 
+  it('remembers graves that failed: a re-run leaves them empty without asking, unless retryFailed', async () => {
+    const paths = Array.from({ length: 10 }, (_, i) => `g${i}.ts`);
+    const recorded = new Map<string, string>();
+    const first = await runEulogies(paths.map(jobOf), deps(fakeClient(new Map(paths.map((p) => [p, { behaviour: 'reject' as Behaviour, delay: 0 }]))), {
+      onNew: (key, eulogy) => recorded.set(key, eulogy),
+    })).catch((e: Error) => e);
+    expect(first).toBeInstanceOf(Error); // 8 fresh rejections: the model check stops the run, and nothing is kept
+    expect(recorded.size).toBe(0);
+    // With a model that has written before: the cache holds one good eulogy and eight known failures.
+    const good = cacheKeyOf(jobOf('a.ts'));
+    const cache = new Map<string, string>([[good, 'Here lies a.'], ...paths.slice(0, 8).map((p): [string, string] => [cacheKeyOf(jobOf(p)), ''])]);
+    let asked = 0;
+    const client = { async generate() { asked++; return 'It keeps the lanterns lit along the path. Its work goes on.'; } };
+    const skip = await runEulogies([jobOf('a.ts'), ...paths.map(jobOf)], deps(client, { cache }));
+    expect(asked).toBe(2); // only g8 and g9, never asked before
+    expect(skip.empty.filter((e) => e.reason.startsWith('failed before'))).toHaveLength(8);
+    asked = 0;
+    const retry = await runEulogies(paths.map(jobOf), deps(client, { cache, retryFailed: true }));
+    expect(asked).toBe(10);
+    expect(retry.written).toBe(10);
+  });
+
+  it('a re-run whose retried graves all fail again does not stop: they say nothing about the model, and a cache hit passes the check', async () => {
+    const paths = Array.from({ length: 12 }, (_, i) => `h${String(i).padStart(2, '0')}.ts`);
+    const reject = { async generate() { return '```const x = 1```'; } };
+    const known = new Map(paths.map((p): [string, string] => [cacheKeyOf(jobOf(p)), '']));
+    // Retried known failures, all rejected again: not counted, no stop.
+    const retried = await runEulogies(paths.map(jobOf), deps(reject, { cache: known, retryFailed: true }));
+    expect(retried.written).toBe(0);
+    expect(retried.empty).toHaveLength(12);
+    // Fresh graves rejected after a cache hit earlier in path order: the model has proved itself, no stop.
+    const withHit = new Map([[cacheKeyOf(jobOf('a.ts')), 'Here lies a.']]);
+    const fresh = await runEulogies([jobOf('a.ts'), ...paths.map(jobOf)], deps(reject, { cache: withHit }));
+    expect(fresh.cached).toBe(1);
+  });
+
   it('does not stop when any of the first 8 answers passes', async () => {
     await fc.assert(
       fc.asyncProperty(fc.uniqueArray(pathArb, { minLength: 8, maxLength: 16 }), fc.nat(7), fc.integer({ min: 1, max: 4 }), async (paths, passing, concurrency) => {
         const sorted = [...paths].sort();
         const plan = new Map(sorted.map((p, i) => [p, { behaviour: (i === passing ? 'rejectThenPass' : 'reject') as Behaviour, delay: i % 3 }]));
         const kept: string[] = [];
-        const result = await runEulogies(paths.map(jobOf), deps(fakeClient(plan), { concurrency, onNew: (key) => kept.push(key) }));
+        const result = await runEulogies(paths.map(jobOf), deps(fakeClient(plan), { concurrency, onNew: (key, eulogy) => eulogy !== '' && kept.push(key) }));
         expect(result.written).toBe(1);
-        expect(kept).toHaveLength(1);
+        expect(kept).toHaveLength(1); // the eulogy; the rejected graves are recorded with "" (failed before)
       }),
       { numRuns: 100 },
     );

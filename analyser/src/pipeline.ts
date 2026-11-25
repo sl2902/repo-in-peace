@@ -391,6 +391,7 @@ async function addEulogies(
     cache: eulogiesOf(entries),
     model: eulogies.model,
     concurrency: eulogies.concurrency,
+    ...(eulogies.retryFailed ? { retryFailed: true } : {}),
     people,
     log,
     onNew: (key, eulogy) => {

@@ -37,6 +37,8 @@ export interface EulogyOptions {
   concurrency: number;
   /** Absolute for the default; as given (relative to the current folder) for --eulogy-cache. */
   cachePath: string;
+  /** --eulogy-retry-empty: ask again about graves that failed before. */
+  retryFailed?: boolean;
 }
 
 export const DEFAULT_OLLAMA_URL = 'http://localhost:11434';
@@ -106,6 +108,8 @@ Eulogies (a short epitaph for every grave, written by a model on this machine):
                             only about what changed. Default
                             analyser/.cache/eulogies.json (with npx: ~/.cache/
                             repo-in-peace/eulogies.json). Must be outside the clone.
+  --eulogy-retry-empty      Ask again about graves whose answers were rejected
+                            before; without it they stay empty and are not asked.
   --eulogies-from <file>    Copy every grave's eulogy, by path, from an earlier
                             graveyard file of the same repository, with no model.
                             Graves it doesn't have get none, and are listed. Not
@@ -166,6 +170,7 @@ export function parseCliArgs(argv: readonly string[], now: () => string): Parsed
         'eulogy-concurrency': { type: 'string' },
         'eulogy-cache': { type: 'string' },
         'eulogies-from': { type: 'string' },
+        'eulogy-retry-empty': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -271,11 +276,12 @@ type EulogyFlagValues = {
   'ollama-url'?: string;
   'eulogy-concurrency'?: string;
   'eulogy-cache'?: string;
+  'eulogy-retry-empty'?: boolean;
 };
 
 function parseEulogyFlags(values: EulogyFlagValues): EulogyOptions | { message: string } | undefined {
   if (values.eulogies !== true) {
-    const stray = (['eulogy-model', 'ollama-url', 'eulogy-concurrency', 'eulogy-cache'] as const).filter((f) => values[f] !== undefined);
+    const stray = (['eulogy-model', 'ollama-url', 'eulogy-concurrency', 'eulogy-cache', 'eulogy-retry-empty'] as const).filter((f) => values[f] !== undefined);
     if (stray.length > 0) return { message: `${stray.map((f) => `--${f}`).join(', ')} only work${stray.length === 1 ? 's' : ''} with --eulogies. Add --eulogies, or leave ${stray.length === 1 ? 'it' : 'them'} out.` };
     return undefined;
   }
@@ -301,5 +307,5 @@ function parseEulogyFlags(values: EulogyFlagValues): EulogyOptions | { message: 
 
   const cachePath = values['eulogy-cache'] ?? DEFAULT_EULOGY_CACHE;
   if (cachePath === '') return { message: '--eulogy-cache needs a file path.' };
-  return { model, ollamaUrl: ollamaUrl.replace(/\/+$/, ''), concurrency, cachePath };
+  return { model, ollamaUrl: ollamaUrl.replace(/\/+$/, ''), concurrency, cachePath, ...(values['eulogy-retry-empty'] === true ? { retryFailed: true } : {}) };
 }
