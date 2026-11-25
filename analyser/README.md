@@ -99,11 +99,16 @@ Every file in the data has `importedBy`: the files in the graveyard that import 
 | framework | `middleware` at the root, one folder down, or under `src` | Next.js middleware |
 | framework | a `<script type="module" src>` in an `index.html` | Vite entry |
 | package | a `package.json`'s `main` or `bin` | package entry |
+| framework | every file under `api/` in a folder with a `package.json` (a Vercel project) | Vercel function |
+| framework | the scripts in `.kiro/hooks/` | Kiro hook |
+| package | a file a `package.json` script runs with `node`, `tsx` or `ts-node` | package script |
 | config | the configs of known tools, by name: Vite, Vitest, Next.js, Tailwind, PostCSS, Drizzle, ESLint, Prettier, Jest, Playwright, Knip, Babel, webpack, Rollup, tsup, Astro, Nuxt, Svelte, Remix, Cypress, Stylelint, commitlint and lint-staged (`vite.config.ts`, `.eslintrc.cjs`, `knip.ts`, …), and the Vitest and Jest setup files | Vite config, ESLint config, … |
 
 Any other file named `*.config` (`auth.config.ts`) is ordinary code: it is used if something imports it.
 
-**Where Knip and the graph disagree.** The data always follows Knip: `unused` is Knip's verdict. The analyser lists, 20 of each at most, the unused files that a used file imports, and the used files that nothing imports and that aren't entry points. These usually mean a dynamic or framework load the graph can't see, or a Knip config that misses an entry. Nothing changes in the data because of them.
+**Knip can't see two hosts.** Vercel loads every file under a project's `api/`, and a Kiro agent runs its hooks; Knip models neither, so it may list them unused. Those files are marked used, and the log names them. This is the one place the data does not follow Knip.
+
+**Where Knip and the graph disagree.** Otherwise the data always follows Knip: `unused` is Knip's verdict. The analyser lists, 20 of each at most, the unused files that a used file imports, and the used files that nothing imports and that aren't entry points. These usually mean a dynamic or framework load the graph can't see, or a Knip config that misses an entry. Nothing changes in the data because of them.
 
 ## What counts as a source file
 

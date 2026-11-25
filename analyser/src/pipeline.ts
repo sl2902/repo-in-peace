@@ -10,9 +10,10 @@ import { defaultOutputName, isInside } from './core/paths';
 import { toJson } from './core/serialise';
 import type { EulogyOptions } from './cli-args';
 import { DEFAULT_THRESHOLDS } from './core/thresholds';
+import { ageDays, decayScore } from './core/decay';
 import { AnalyserError } from './errors';
 import { disagreementReport, disagreements } from './core/disagreements';
-import { entryPointOf, htmlScriptsOf, packageEntriesOf } from './core/entry-points';
+import { entryPointOf, htmlScriptsOf, packageEntriesOf, packageScriptsOf } from './core/entry-points';
 import { buildEdges, importedByOf } from './core/import-graph';
 import { findImports, type ImportRef } from './core/imports';
 import { snapshotResolver } from './io/resolve';
@@ -202,10 +203,20 @@ export async function runPipeline(
 
   // The import graph (importers spec): who imports each file, and which files a framework or tool loads.
   const graph = await importGraph(repo.root, tree, sourceFiles, byBlob, log);
+  const snapshotMs = Date.parse(snapshot.date);
+  const overruled: string[] = [];
   graveyard.files = graveyard.files.map((f) => {
     const entry = graph.entries.get(f.path);
-    return { ...f, importedBy: graph.importedBy.get(f.path) ?? [], ...(entry ? { entry } : {}) };
+    const withGraph = { ...f, importedBy: graph.importedBy.get(f.path) ?? [], ...(entry ? { entry } : {}) };
+    // Knip can't know the hosts that load these (Vercel runs every file under a project's api/; a Kiro agent runs its hooks), so a file
+    // it calls unused there is used after all: the one place the data does not follow Knip.
+    if (f.unused && entry && KNIP_BLIND.has(entry.label)) {
+      overruled.push(`${f.path} (${entry.label})`);
+      return { ...withGraph, unused: false, decayScore: decayScore(ageDays(Date.parse(f.lastCommitDate), snapshotMs), false, thresholds) };
+    }
+    return withGraph;
   });
+  if (overruled.length > 0) log(`Used, though Knip lists them unused, as files a host loads: ${overruled.join(', ')}`);
   for (const line of disagreementReport(disagreements(graveyard.files.map((f) => ({ path: f.path, unused: f.unused, entry: f.entry !== undefined })), graph.importedBy))) log(line);
 
   const validation = validateGraveyard(graveyard);
@@ -261,6 +272,9 @@ export async function runPipeline(
   return { outPath, graveyard: withEulogies };
 }
 
+/** Entry points whose host Knip doesn't model: a file Knip calls unused there is marked used (and the log says so). */
+const KNIP_BLIND: ReadonlySet<string> = new Set(['Vercel function', 'Kiro hook']);
+
 /** Config and entry files the import graph reads: tsconfigs, jsconfigs, package.json files and index.html files. */
 const GRAPH_TEXT_FILE = /(^|\/)(tsconfig[^/]*\.json|jsconfig\.json|package\.json|index\.html)$/;
 
@@ -294,9 +308,11 @@ async function importGraph(
 
   const htmlScripts = new Set([...texts].filter(([p]) => p.endsWith('index.html')).flatMap(([p, t]) => htmlScriptsOf(p, t)));
   const packageEntries = new Set([...texts].filter(([p]) => p.endsWith('package.json')).flatMap(([p, t]) => packageEntriesOf(p, t)));
+  const packageScripts = new Set([...texts].filter(([p]) => p.endsWith('package.json')).flatMap(([p, t]) => packageScriptsOf(p, t)));
+  const packageDirs = new Set([...texts.keys()].filter((p) => /(^|\/)package\.json$/.test(p)).map((p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')));
   const entries = new Map<string, { kind: 'framework' | 'config' | 'test' | 'package'; label: string }>();
   for (const path of analysed) {
-    const entry = entryPointOf(path, { htmlScripts, packageEntries });
+    const entry = entryPointOf(path, { htmlScripts, packageEntries, packageScripts, packageDirs });
     if (entry) entries.set(path, entry);
   }
 

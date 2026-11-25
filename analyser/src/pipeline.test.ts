@@ -758,3 +758,37 @@ describe('the import graph, end to end', () => {
     }
   });
 });
+
+describe('entry points Knip cannot see (Vercel functions, Kiro hooks)', () => {
+  const w = (path: string, content: string) => ({ op: 'write' as const, path, content });
+  const repo = build([
+    {
+      kind: 'commit',
+      message: 'one',
+      author: 'Ann',
+      date: '2026-01-01T10:00:00+00:00',
+      ops: [
+        w('package.json', '{"name":"v","knip":{},"scripts":{"build":"node scripts/build.mjs"}}\n'),
+        w('api/pr.ts', 'export function POST() { return 1; }\n'),
+        w('.kiro/hooks/guard.mjs', 'console.log(1);\n'),
+        w('scripts/build.mjs', 'console.log(2);\n'),
+        w('scripts/make-brand.mjs', 'console.log(3);\n'),
+        w('src/main.ts', 'export const x = 1;\n'),
+      ],
+    },
+  ]);
+
+  it('marks a Vercel function and a Kiro hook used though Knip lists them unused, labels a package script, and says so', async () => {
+    const h = harness(knipOk('api/pr.ts', '.kiro/hooks/guard.mjs', 'scripts/make-brand.mjs'));
+    const { graveyard } = await runPipeline(optionsFor(repo, tempDir()), h.deps);
+    const by = (p: string) => graveyard.files.find((f) => f.path === p)!;
+    expect(by('api/pr.ts')).toMatchObject({ unused: false, entry: { kind: 'framework', label: 'Vercel function' } });
+    expect(by('api/pr.ts').decayScore).toBeLessThan(0.6); // no unused share in the score
+    expect(by('.kiro/hooks/guard.mjs')).toMatchObject({ unused: false, entry: { kind: 'framework', label: 'Kiro hook' } });
+    expect(by('scripts/build.mjs').entry).toEqual({ kind: 'package', label: 'package script' });
+    // Not loaded by anything the analyser knows: stays as Knip says.
+    expect(by('scripts/make-brand.mjs')).toMatchObject({ unused: true });
+    expect(by('scripts/make-brand.mjs').entry).toBeUndefined();
+    expect(h.logs).toContain('Used, though Knip lists them unused, as files a host loads: .kiro/hooks/guard.mjs (Kiro hook), api/pr.ts (Vercel function)');
+  });
+});

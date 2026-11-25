@@ -12,6 +12,10 @@ export interface EntryContext {
   htmlScripts: ReadonlySet<string>;
   /** Clone paths named by `main` or `bin` in a package.json. */
   packageEntries: ReadonlySet<string>;
+  /** Clone paths a package.json's `scripts` run (`node scripts/build.mjs`, `tsx scripts/reset.ts`). */
+  packageScripts?: ReadonlySet<string>;
+  /** Folders holding a package.json ("" for the clone root): a Vercel project's `api/` folder sits in one. */
+  packageDirs?: ReadonlySet<string>;
 }
 
 const baseOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
@@ -86,8 +90,15 @@ export function entryPointOf(path: string, context: EntryContext): EntryPoint | 
   // At the clone root, a project folder's root (one level down, as with --knip-dir app), or that root's `src/`.
   if (stem === 'middleware' && (dirs.length <= 1 || (dirs.length <= 2 && dirs[dirs.length - 1] === 'src'))) return { kind: 'framework', label: 'Next.js middleware' };
 
+  // Vercel functions: every file under `api/` at a project's root (a folder with a package.json) is a function Vercel loads.
+  const apiAt = dirs.indexOf('api');
+  if (apiAt >= 0 && context.packageDirs?.has(dirs.slice(0, apiAt).join('/')) && /\.[cm]?[jt]sx?$/.test(base)) return { kind: 'framework', label: 'Vercel function' };
+  // Kiro hooks: scripts an agent's configuration runs (.kiro/agents/*.json), not imported by anything.
+  if (dirs[0] === '.kiro' && dirs[1] === 'hooks') return { kind: 'framework', label: 'Kiro hook' };
+
   if (context.htmlScripts.has(path)) return { kind: 'framework', label: 'Vite entry' };
   if (context.packageEntries.has(path)) return { kind: 'package', label: 'package entry' };
+  if (context.packageScripts?.has(path)) return { kind: 'package', label: 'package script' };
 
   const config = CONFIG_LABELS.get(stem);
   return config === undefined ? undefined : { kind: 'config', label: config };
@@ -122,6 +133,27 @@ export function htmlScriptsOf(path: string, html: string): string[] {
 }
 
 /** The files a package.json at `path` names as `main` or `bin` (a string, or an object of names to files). */
+/** The files a package.json's `scripts` run with node, tsx or ts-node (`node scripts/build.mjs` → `<folder>/scripts/build.mjs`). */
+export function packageScriptsOf(path: string, json: string): string[] {
+  let value: { scripts?: unknown };
+  try {
+    value = JSON.parse(json) as { scripts?: unknown };
+  } catch {
+    return [];
+  }
+  if (!value.scripts || typeof value.scripts !== 'object') return [];
+  const folder = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+  const out: string[] = [];
+  for (const command of Object.values(value.scripts as Record<string, unknown>)) {
+    if (typeof command !== 'string') continue;
+    for (const m of command.matchAll(/(?:^|[\s;&|])(?:node|tsx|ts-node)\s+(?:-{1,2}\S+\s+)*([^\s;&|]+\.[cm]?[jt]sx?)\b/g)) {
+      const joined = joinPath(folder, m[1]!);
+      if (joined !== undefined) out.push(joined);
+    }
+  }
+  return out;
+}
+
 export function packageEntriesOf(path: string, json: string): string[] {
   let value: { main?: unknown; bin?: unknown };
   try {
