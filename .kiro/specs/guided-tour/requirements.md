@@ -10,8 +10,8 @@ The landing page's **Take the tour** starts a narrated tour that drives the app 
 
 ## 1. Starting and ending
 1. Take the tour SHALL start the tour from the landing page. Starting it SHALL count as the user action that allows audio.
-2. The tour SHALL run its steps in order (section 3). Each step SHALL move on only when both its narration and its on-screen action have finished.
-3. At the end it SHALL show an end card over the scene: "Repo In Peace", the command `npx repo-in-peace path/to/your-repo --out your-repo.graveyard.json`, the live URL, the GitHub repo link, and "Built with Kiro for Kiroween 2026", with **Enter the graveyard** and **Replay tour** buttons.
+2. The tour SHALL run its steps in order (section 3). The result shot (scene/ResultShot.tsx) SHALL always play in the tour, whatever the camera did. Each step SHALL move on only when both its narration and its on-screen action have finished.
+3. At the end it SHALL show an end card over the scene: "Repo In Peace", "Repo In Peace found its own dead code. Try it on yours.", the command `npx repo-in-peace path/to/your-repo --out your-repo.graveyard.json`, the live URL, the GitHub repo link, and "Built with Kiro for Kiroween 2026", with **Enter the graveyard** and **Replay tour** buttons.
 4. Exit (a button, or Esc) SHALL stop the tour at once and leave the normal app where it is: narration stops, captions and tour controls go, the camera stays, and the panels go back to collapsed.
 
 ## 2. Controls
@@ -20,17 +20,16 @@ The landing page's **Take the tour** starts a narrated tour that drives the app 
 3. Any camera input from the user (drag, scroll, a flying key) SHALL pause the tour and show **Resume tour**. Resume continues the current step from its start.
 
 ## 3. The steps
-The eight steps of the brief, in order. Each step's narration is in the narration source; its action:
-1. Landing → boot screen typing → oikos_ledger chosen → digging screen → the opening camera rise, with the witch crossing the moon.
-2. A slow pan across the graveyard.
-3. Fly to a clean stone, a mossy one, a leaning overgrown one, then a candle, each with its legend entry highlighted.
-4. Fly to `app/components/dashboard/DashboardClient.tsx` (cracked); its legend entry is highlighted.
-5. The detail panel and the dead chain: see open question 2.
-6. Bury, confirmed: the gravedigger digs, the stone sinks, the mound and stake appear.
-7. Switch to spatialql (through the boot screen, quickly), fly to the ghost `src/surface-placement.ts`, Resurrect: it shivers, rises screaming, and the new stone appears.
-8. Back to the overview; the end card.
+The tour runs in one graveyard, `demo.repoinpeace` (Repo In Peace itself, at snapshot `356ede6`); oikos_ledger and spatialql stay on the boot screen. Seven steps, each with its narration in `frontend/src/tour/narration.json`:
+1. **intro:** landing → boot screen typing → repo-in-peace chosen → digging screen → the opening camera rise, with the witch crossing the moon.
+2. **idea:** a slow pan across the graveyard.
+3. **stones:** fly to a clean stone (`frontend/src/ui/Landing.tsx`, fresh), a mossy one (`frontend/src/model/witch.ts`, stale), a leaning overgrown one (`frontend/src/model/layout.ts`, ancient), then a candle (`frontend/src/App.tsx`, hot: 17 commits in 30 days), each with its legend entry highlighted.
+4. **cracked:** fly to `frontend/scripts/make-brand.mjs` (unused, nothing imports it; there is no chain of dead files in this graveyard), highlight its legend entry, select it: the detail panel shows "Unused: nothing in the project imports it (Knip)" and its eulogy.
+5. **bury:** Bury, confirmed: the gravedigger digs, the stone sinks, the mound and stake appear, and the result shot shows them.
+6. **resurrect:** fly to the ghost `frontend/src/ui/useGraveyardLoad.ts`, Resurrect: it shivers, rises screaming, the new stone forms, and the result shot shows it.
+7. **end:** back to the overview; the end card.
 
-The stones of step 3 SHALL be fixed paths chosen once, not picked at run time.
+The tour SHALL never visit, select or act on `analyser/src/bin.ts` (a known Knip miss: it is the npx entry, shown cracked).
 
 ## 4. Bury and Resurrect in the tour
 1. By default both SHALL be previews: the animations and sounds play, no request reaches the PR function, and the stake reads "PR preview".
@@ -63,12 +62,10 @@ The stones of step 3 SHALL be fixed paths chosen once, not picked at run time.
 ## Out of scope
 - Narration in other languages; a tour of a file opened from disk; live text to speech.
 
-## Open questions
-1. **The year.** The narration says FSN was 1993; the logo says 1992. FSN shipped with IRIX in 1992 and became famous from Jurassic Park in 1993. Which year should both say?
-2. **Step 5's chain is the other way round.** `DashboardClient.tsx` has no importers: its panel says "Unused: nothing in the project imports it (Knip)" with no links. It is `BankAccountsSection.tsx` whose panel says "Unused: only imported by other unused files", with a link to `DashboardClient.tsx`. Proposal: in step 5, select `BankAccountsSection.tsx`, show its panel, click the link to `DashboardClient.tsx`, and land on it, ready for step 6's Bury. Step 4 still introduces the cracked `DashboardClient.tsx`.
-3. **Which stone does step 6 bury?** Proposal: `DashboardClient.tsx`, the end of the chain shown in step 5.
-4. **The spatialql switch in step 7.** Proposal: the tour goes through the boot screen with the typing skipped and the digging screen's beat at its minimum, about 2 s in all.
-5. **Back and Next across the demo switch** (steps 6 to 7): proposal: they load the other demo directly (no boot screen).
-6. **The voice settings to start from.** Proposal: model `gpt-4o-mini-tts`, voice `onyx`, speed 1.0, with a short instruction ("calm, low, unhurried, a hint of mischief"). You pick the final voice by ear.
-7. **Audio format.** Proposal: MP3, about 100 KB a clip, so the tour's audio is under 1 MB in all.
-8. **Duration check.** The narration's length decides most of the 2:15. If the generated clips make the total fall outside 2:00 to 2:30, should the tour's pauses stretch or shrink to fit, or should the test fail so the text is adjusted? Proposal: the test fails, and you adjust the text.
+## Decisions (answered)
+1. **The year** is 1993, in the narration and on the logo (`INSCRIPTION` in `make-brand.mjs`).
+2. **One graveyard**, repo-in-peace itself, for both Bury and Resurrect; no demo switch (so no Back/Next across demos).
+3. **The thresholds** stay 1 and 3 days; the narration of step 3 says why ("only a week old, so the ages are counted in days").
+4. **Voice:** `gpt-4o-mini-tts`, voice `onyx`, speed 1.0, instructions "calm, low, unhurried, a hint of mischief"; chosen by ear.
+5. **Audio:** MP3, one per step.
+6. **Length:** the planned total SHALL be 2:00 to 2:30; outside it a test fails and the text is changed (no stretching of pauses).

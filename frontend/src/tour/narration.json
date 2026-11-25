@@ -1,0 +1,35 @@
+{
+  "_about": "The guided tour's narration (guided-tour spec): one entry per step, read by scripts/make-narration.mjs (the audio) and by the tour (the captions). `text` is what is spoken; `caption` (when given) is what is shown, where the spoken text spells something out for the voice. `voice` overrides the script's voice for one step. Changing an entry regenerates only that step's audio.",
+  "steps": [
+    {
+      "id": "intro",
+      "text": "In 1993, a 3D file browser called F S N let you fly over your files instead of reading a list. It died with the workstations it ran on. This is its resurrection, for the dead code in your repo.",
+      "caption": "In 1993, a 3D file browser called FSN let you fly over your files instead of reading a list. It died with the workstations it ran on. This is its resurrection, for the dead code in your repo."
+    },
+    {
+      "id": "idea",
+      "text": "Every codebase collects dead files. Tools can find them, but the result is a long list nobody reads. Repo In Peace turns a repo into a graveyard instead. Each folder is a plot, and each file is a tombstone, taller when the file is longer. This graveyard is Repo In Peace itself."
+    },
+    {
+      "id": "stones",
+      "text": "This project is only a week old, so here the ages are counted in days, not months. Fresh files are clean, like the landing page. Stale ones grow moss, like the witch. Ancient ones lean and get overgrown, like the layout code. And a lit candle means a file is busy: the app itself changed seventeen times this month."
+    },
+    {
+      "id": "cracked",
+      "text": "Red cracks and R I P mean nothing in the project imports the file at all. Click a grave to see its facts: when it last changed, who imports it, and a short eulogy. This is the script that drew the logo you just saw.",
+      "caption": "Red cracks and RIP mean nothing in the project imports the file at all. Click a grave to see its facts: when it last changed, who imports it, and a short eulogy. This is the script that drew the logo you just saw."
+    },
+    {
+      "id": "bury",
+      "text": "When you're sure, press Bury. The gravedigger gets to work while a real pull request opens, removing exactly that one file. Nothing is merged until a person approves it."
+    },
+    {
+      "id": "resurrect",
+      "text": "Deleted files float as ghosts. This one used to load the graveyards. Resurrect restores a file exactly as it was, in a new pull request, and the ghost finally moves on."
+    },
+    {
+      "id": "end",
+      "text": "Repo In Peace found its own dead code. It's for maintainers and teams who want to find dead code and actually clear it. Try it on your own repo with one command, then open the result here. Let your dead code rest."
+    }
+  ]
+}
