@@ -16,10 +16,10 @@ Each task: commit, tick, a short report of what was verified. The human runs the
 
 ## Part 2: the narration audio
 
-- [ ] 4. `frontend/scripts/make-narration.mjs`
-  - [ ] 4.1 Settings at the top; per-step hash; `--only`, `--force` (with confirmation alone), `--dry-run`; the OpenAI call through a passed-in client; MP3 duration from its frames; the manifest; the summary.
-  - [ ] 4.2 **P4** with a fake client: unchanged steps never sent; one changed step regenerates exactly that file; `--dry-run` sends nothing; the counts in the summary.
-  - **Run (yours):** `cd frontend && OPENAI_API_KEY=… node scripts/make-narration.mjs --dry-run`, then without `--dry-run`; commit `public/tour/`.
+- [x] 4. `frontend/scripts/make-narration.ts`
+  - [x] 4.1 Settings at the top; per-step hash; `--only`, `--force` (with confirmation alone), `--dry-run`; the OpenAI call through a passed-in client; MP3 duration from its frames; the manifest; the summary.
+  - [x] 4.2 **P4** with a fake client: unchanged steps never sent; one changed step regenerates exactly that file; `--dry-run` sends nothing; the counts in the summary.
+  - **Run (yours):** `cd frontend && OPENAI_API_KEY=… node scripts/make-narration.ts --dry-run`, then without `--dry-run`; commit `public/tour/`.
 
 ## Part 3: the runner
 

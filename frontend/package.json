@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "e2e:quick": "playwright test --grep-invert @slow",
-    "reset-demo-prs": "tsx scripts/reset-demo-prs.ts"
+    "reset-demo-prs": "tsx scripts/reset-demo-prs.ts",
+    "narration": "tsx scripts/make-narration.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
