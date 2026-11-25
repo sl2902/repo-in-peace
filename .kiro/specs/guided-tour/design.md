@@ -88,5 +88,5 @@ The seven steps of the requirements, with fixed paths: `Landing.tsx`, `witch.ts`
 
 ## For the user
 
-- Generate the narration: `cd frontend && OPENAI_API_KEY=… node scripts/make-narration.ts --dry-run`, then without `--dry-run`.
+- Generate the narration: `cd frontend && npm run narration -- --dry-run` (OPENAI_API_KEY in the environment or `frontend/.env.local`), then without `--dry-run`.
 - Deploy: `git push && vercel --prod` (with `RIP_DEMOS` holding `demo.repoinpeace`).
