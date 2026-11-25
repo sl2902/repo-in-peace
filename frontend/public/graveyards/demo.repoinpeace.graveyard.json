@@ -259,7 +259,7 @@
       "decayState": "fresh",
       "hot": false,
       "importedBy": [],
-      "eulogy": "Here lies bin.ts, once the entry point for npx repo-in-peace. Now, only memories remain in node_modules/.bin."
+      "eulogy": "Knip finds nothing that imports bin.ts, so it is cracked here. Yet the build bundles it into npx repo-in-peace, and every run of that command starts in it."
     },
     {
       "path": "analyser/src/cli-args.test.ts",

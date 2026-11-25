@@ -2,6 +2,12 @@
 
 Ideas kept out of the current tasks on purpose. Each needs its own small spec before it is built.
 
+## Before submission
+
+After the demo video is recorded:
+- **A Knip config per `--knip-dir` folder.** `analyser/src/bin.ts` is the source of `npx repo-in-peace`, but `package.json`'s `bin` points at the built `dist/repo-in-peace.js` (not in git) and only the build script names `src/bin.ts`, so Knip calls it unused. `--knip-config` today applies one config to every folder, and replaces Knip's default entries in each. Support a config per folder (for example `--knip-config analyser=knip.analyser.json`), so only `analyser/` gets `src/bin.ts` as an entry and `frontend/` and `shared/` keep Knip's defaults; with a test.
+- **Re-run the repo-in-peace analysis** from snapshot `356ede6` with the same flags and `--eulogies-from` the committed file, so only `bin.ts` changes (it becomes used; its eulogy is then rewritten by hand). Check the diff touches only `bin.ts`, and that the tour's graves are unaffected.
+
 - **GitHub Action that generates the graveyard file in CI**: run the analyser on each push to the default branch and publish the `.graveyard.json` as an artifact (or to Pages), so the graveyard stays current.
 - **Pull requests from your own account** (bury-and-resurrect, out of scope): sign in with GitHub to open Bury and Resurrect pull requests on your own repositories instead of the demo forks.
 - **After a merge**: updating the graveyard when a Bury or Resurrect pull request is merged (open pull requests are shown live on load; once merged, the grave shows the data file again until it is regenerated).
