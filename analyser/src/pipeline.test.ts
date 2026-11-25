@@ -792,3 +792,37 @@ describe('entry points Knip cannot see (Vercel functions, Kiro hooks)', () => {
     expect(h.logs).toContain('Used, though Knip lists them unused, as files a host loads: .kiro/hooks/guard.mjs (Kiro hook), api/pr.ts (Vercel function)');
   });
 });
+
+describe('imports across Knip folders', () => {
+  const w = (path: string, content: string) => ({ op: 'write' as const, path, content });
+  const repo = build([
+    {
+      kind: 'commit',
+      message: 'one',
+      author: 'Ann',
+      date: '2026-01-01T10:00:00+00:00',
+      ops: [
+        w('analyser/package.json', '{"name":"a","knip":{}}\n'),
+        w('shared/package.json', '{"name":"s","knip":{}}\n'),
+        w('analyser/src/main.ts', "import { words } from '../../shared/vocabulary';\nexport const x = words;\n"),
+        w('shared/vocabulary.ts', "import { list } from './list';\nexport const words = list;\n"),
+        w('shared/list.ts', 'export const list = 1;\n'),
+        w('shared/dead.ts', 'export const dead = 1;\n'),
+      ],
+    },
+  ]);
+
+  it('marks a file used when a used file in another --knip-dir imports it (and what it imports), and says so; the rest as Knip says', async () => {
+    // Each folder's own Knip run can't see the analyser's import: it lists the whole of shared/ unused.
+    // Knip answers per folder, with paths relative to it: nothing unused in analyser/, all three in shared/.
+    const h = harness(knipOk());
+    h.deps.runKnip = async (o) => (o.clonePath.endsWith('/shared') ? knipOk('vocabulary.ts', 'list.ts', 'dead.ts') : knipOk());
+    const { graveyard } = await runPipeline(optionsFor(repo, tempDir(), { knipDirs: ['analyser', 'shared'] }), h.deps);
+    const by = (p: string) => graveyard.files.find((f) => f.path === p)!;
+    expect(by('shared/vocabulary.ts').unused).toBe(false);
+    expect(by('shared/list.ts').unused).toBe(false);
+    expect(by('shared/dead.ts').unused).toBe(true);
+    expect(h.logs).toContain('Used, though Knip lists them unused, as files imported from another Knip folder: shared/list.ts, shared/vocabulary.ts');
+    expect(h.logs.some((l) => l.startsWith('Knip and the import graph disagree'))).toBe(false);
+  });
+});

@@ -13,6 +13,7 @@ import { DEFAULT_THRESHOLDS } from './core/thresholds';
 import { ageDays, decayScore } from './core/decay';
 import { AnalyserError } from './errors';
 import { disagreementReport, disagreements } from './core/disagreements';
+import { usedAcrossFolders } from './core/cross-folder';
 import { entryPointOf, htmlScriptsOf, packageEntriesOf, packageScriptsOf } from './core/entry-points';
 import { buildEdges, importedByOf } from './core/import-graph';
 import { findImports, type ImportRef } from './core/imports';
@@ -217,6 +218,15 @@ export async function runPipeline(
     return withGraph;
   });
   if (overruled.length > 0) log(`Used, though Knip lists them unused, as files a host loads: ${overruled.join(', ')}`);
+  // Knip runs in each --knip-dir folder alone and can't see an import across folders: a used file of one folder importing a file of
+  // another makes it used.
+  const across = new Set(usedAcrossFolders(graveyard.files, graph.importedBy, knipDirs));
+  if (across.size > 0) {
+    graveyard.files = graveyard.files.map((f) =>
+      across.has(f.path) ? { ...f, unused: false, decayScore: decayScore(ageDays(Date.parse(f.lastCommitDate), snapshotMs), false, thresholds) } : f,
+    );
+    log(`Used, though Knip lists them unused, as files imported from another Knip folder: ${[...across].join(', ')}`);
+  }
   for (const line of disagreementReport(disagreements(graveyard.files.map((f) => ({ path: f.path, unused: f.unused, entry: f.entry !== undefined })), graph.importedBy))) log(line);
 
   const validation = validateGraveyard(graveyard);

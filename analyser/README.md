@@ -106,7 +106,7 @@ Every file in the data has `importedBy`: the files in the graveyard that import 
 
 Any other file named `*.config` (`auth.config.ts`) is ordinary code: it is used if something imports it.
 
-**Knip can't see two hosts.** Vercel loads every file under a project's `api/`, and a Kiro agent runs its hooks; Knip models neither, so it may list them unused. Those files are marked used, and the log names them. This is the one place the data does not follow Knip.
+**Knip can't see two hosts.** Vercel loads every file under a project's `api/`, and a Kiro agent runs its hooks; Knip models neither, so it may list them unused. Those files are marked used, and the log names them. Likewise, Knip runs in each `--knip-dir` folder on its own and can't see an import from one folder into another: a file that a used file in another Knip folder imports is marked used (and so is whatever unused file it imports in turn), and the log names them. These are the only places the data does not follow Knip.
 
 **Where Knip and the graph disagree.** Otherwise the data always follows Knip: `unused` is Knip's verdict. The analyser lists, 20 of each at most, the unused files that a used file imports, and the used files that nothing imports and that aren't entry points. These usually mean a dynamic or framework load the graph can't see, or a Knip config that misses an entry. Nothing changes in the data because of them.
 
