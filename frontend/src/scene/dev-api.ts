@@ -110,7 +110,7 @@ export function installDevApi(
     getGravediggers: () => diggersNow(),
     getGhostWait: (path) => ghostWaitDebug.values.get(path) ?? 0,
     getSkyEvent: () => (skyEventDebug.state ? { ...skyEventDebug.state } : null),
-    getPullRequests: () => Object.fromEntries([...getPrSession().prs].map(([k, p]) => [k, { action: p.action, number: p.number, existing: p.existing }])),
+    getPullRequests: () => Object.fromEntries([...getPrSession().prs].map(([k, p]) => [k, { action: p.action, number: p.number, existing: p.existing, ...(p.preview ? { preview: true } : {}) }])),
     getOverrideFrame: (path) => prSceneDebug.frames.get(path) ?? null,
     getEngravingAtlas: () => ({ ...engravingDebug.litPixels }),
     getSignFade: () => Object.fromEntries(signFade.alpha),

@@ -1,3 +1,4 @@
+import { GLYPHS } from '../scene/pr-marker-atlas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildSceneModel } from './scene-model';
@@ -18,6 +19,7 @@ import {
   ghostWait,
   SINK_S,
   buryFrame,
+  MAX_GLYPHS,
   markerGlyphs,
   overridePickTarget,
   overridesOf,
@@ -120,6 +122,14 @@ describe('the stake and the legend', () => {
     expect(markerGlyphs(1)).toEqual([...PR, 1]);
     expect(markerGlyphs(123456)).toEqual([...PR, 3, 4, 5, 6]);
     fc.assert(fc.property(fc.integer({ min: 1, max: 9999 }), (n) => markerGlyphs(n).slice(4).join('') === String(n)));
+  });
+
+  it('writes "PR preview" for the tour\'s preview, and every cell is in the atlas', () => {
+    const spell = (cells: number[]) => cells.map((c) => GLYPHS[c]).join('');
+    expect(spell(markerGlyphs(0, true))).toBe('PR preview');
+    expect(spell(markerGlyphs(42))).toBe('PR #42');
+    expect(markerGlyphs(0, true).length).toBeLessThanOrEqual(MAX_GLYPHS);
+    expect(markerGlyphs(9999).length).toBeLessThanOrEqual(MAX_GLYPHS);
   });
 
   it('keeps the grave, the stake and its plaque inside the stone\'s layout cell', () => {

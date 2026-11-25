@@ -10,9 +10,9 @@ Each task: commit, tick, a short report of what was verified. The human runs the
 - [x] 2. Snapshot state for the tour's graves (`store/pr-store.ts`)
   - [x] 2.1 `stashPrs(paths)` / `restorePrs()`; the found-open records and the session's for those paths, and the tour's preview records dropped on restore.
   - [x] 2.2 **P5**: stash then restore gives back the session exactly; while stashed none of the paths has a record.
-- [ ] 3. The preview pull request
-  - [ ] 3.1 A `preview` record (number 0) whose stake reads "PR preview" (`markerGlyphs`, the marker atlas gains the letters); the panel says "Preview: no pull request opened".
-  - [ ] 3.2 **Examples**: the glyphs for a preview and for a number; the panel wording.
+- [x] 3. The preview pull request
+  - [x] 3.1 A `preview` record (number 0) whose stake reads "PR preview" (`markerGlyphs`, the marker atlas gains the letters); the panel says "Preview: no pull request opened".
+  - [x] 3.2 **Examples**: the glyphs for a preview and for a number; the panel wording.
 
 ## Part 2: the narration audio
 

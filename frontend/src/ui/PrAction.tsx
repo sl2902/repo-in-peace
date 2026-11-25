@@ -3,6 +3,7 @@ import { prefersReducedMotion } from '../scene/reduced-motion';
 import { graveKey, recordPr, setPrRequest, usePrSession, type GraveKind } from '../store/pr-store';
 import { PR_NOTES, openPr, type Action, type PrAvailability } from './pr-client';
 import { DEFAULT_TIMEOUTS, DOT_STEP_MS, progressAnnouncement, progressDots, progressWords, type PrTimeouts } from './pr-progress';
+import { prRecordLabel } from './pr-label';
 
 /** What the detail panel needs to offer pull requests: whether they work here, and the demo name the function knows. */
 export interface PrContext {
@@ -71,20 +72,18 @@ export function PrAction({ kind, path, action, question, pr }: { kind: GraveKind
   );
 
   if (record !== undefined) {
-    const label = record.found
-      ? `${record.action === 'bury' ? 'Buried' : 'Resurrected'}: PR #${record.number} is open`
-      : `Pull request #${record.number} ${record.existing ? 'was already open' : 'opened'}`;
+    const label = prRecordLabel(record);
     return live(
       <div className="detail-actions">
         <p className="detail-pr">
-          {record.url !== null ? (
+          {record.url !== null && !record.preview ? (
             <a href={record.url} target="_blank" rel="noopener noreferrer">
               {label}
             </a>
           ) : (
             label
           )}
-          {record.fake && <span className="detail-note"> (fake, local development)</span>}
+          {record.fake && !record.preview && <span className="detail-note"> (fake, local development)</span>}
         </p>
       </div>,
       `${label}.`,

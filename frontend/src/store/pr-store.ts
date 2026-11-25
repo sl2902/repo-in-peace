@@ -21,6 +21,8 @@ export interface PrRecord {
   requestedAt?: number;
   /** Found open on GitHub when the scene loaded (not opened in this session): no animation, and the panel says it is open. */
   found?: true;
+  /** The tour's preview (guided-tour spec): nothing was sent and no pull request exists; number 0, the stake reads "PR preview". */
+  preview?: true;
 }
 export type PrRequestState = { state: 'confirming' } | { state: 'opening'; startedAt: number } | { state: 'error'; message: string };
 

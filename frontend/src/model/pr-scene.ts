@@ -16,8 +16,8 @@ import type { SceneModel } from './scene-model';
 
 export type GraveOverride =
   /** `stakeAt`: with a gravedigger, the stake rises when he plants it, this many seconds after `startedAt`; else with the mound. */
-  | { kind: 'buried'; path: string; index: number; number: number; startedAt: number; stakeAt?: { at: number; duration: number }; found?: true }
-  | { kind: 'risen'; path: string; index: number; number: number; startedAt: number; found?: true };
+  | { kind: 'buried'; path: string; index: number; number: number; startedAt: number; stakeAt?: { at: number; duration: number }; found?: true; preview?: true }
+  | { kind: 'risen'; path: string; index: number; number: number; startedAt: number; found?: true; preview?: true };
 
 export interface BuryFrame {
   /** 0 standing, 1 under the ground. */
@@ -68,15 +68,15 @@ export const MOUND_H = 0.2; // fourth review: lower, so the gentler slopes read 
 export const STAKE_H = 0.85;
 export const PLATE_W = 0.95; // second review: the 0.62 plaque could not be read close up
 export const PLATE_H = 0.3;
-/** "PR #" and up to four digits. */
-export const MAX_GLYPHS = 8;
+/** "PR #" and up to four digits, or "PR preview". */
+export const MAX_GLYPHS = 10;
 
 const clamp01 = (t: number): number => Math.min(1, Math.max(0, t));
 const easeIn = (t: number): number => t * t * t;
 const easeInOut = (t: number): number => 0.5 - 0.5 * Math.cos(Math.PI * t);
 
 /** The session's pull requests that change this scene: a Bury on one of its stones, a Resurrect on one of its ghosts. By path. */
-export function overridesOf(model: Pick<SceneModel, 'lookup'>, prs: ReadonlyMap<string, { action: string; number: number; openedAt: number; found?: boolean }>): GraveOverride[] {
+export function overridesOf(model: Pick<SceneModel, 'lookup'>, prs: ReadonlyMap<string, { action: string; number: number; openedAt: number; found?: boolean; preview?: boolean }>): GraveOverride[] {
   const out: GraveOverride[] = [];
   for (const [key, pr] of prs) {
     const kind = key.startsWith('file:') ? 'file' : key.startsWith('ghost:') ? 'ghost' : null;
@@ -84,8 +84,8 @@ export function overridesOf(model: Pick<SceneModel, 'lookup'>, prs: ReadonlyMap<
     const path = key.slice(kind.length + 1);
     const entry = model.lookup.get(path);
     if (entry === undefined || entry.kind !== kind) continue;
-    if (kind === 'file' && pr.action === 'bury') out.push({ kind: 'buried', path, index: entry.index, number: pr.number, startedAt: pr.openedAt, ...(pr.found ? { found: true as const } : {}) });
-    if (kind === 'ghost' && pr.action === 'resurrect') out.push({ kind: 'risen', path, index: entry.index, number: pr.number, startedAt: pr.openedAt, ...(pr.found ? { found: true as const } : {}) });
+    if (kind === 'file' && pr.action === 'bury') out.push({ kind: 'buried', path, index: entry.index, number: pr.number, startedAt: pr.openedAt, ...(pr.found ? { found: true as const } : {}), ...(pr.preview ? { preview: true as const } : {}) });
+    if (kind === 'ghost' && pr.action === 'resurrect') out.push({ kind: 'risen', path, index: entry.index, number: pr.number, startedAt: pr.openedAt, ...(pr.found ? { found: true as const } : {}), ...(pr.preview ? { preview: true as const } : {}) });
   }
   return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
@@ -161,13 +161,19 @@ export function pickTargetsWith(model: Pick<SceneModel, 'stones' | 'ghosts' | 'p
   return model.pickTargets.map((t) => replaced.get(`${t.kind}:${t.path}`) ?? t);
 }
 
-/** The glyphs of a plaque, as cells of the marker atlas (`0123456789#PR `): "PR #" then the number's last four digits. */
+/**
+ * The glyphs of a plaque, as cells of the marker atlas (`0123456789#PR previw`): "PR #" then the number's last four digits, or
+ * "PR preview" for the tour's preview (guided-tour spec).
+ */
 export const HASH_GLYPH = 10;
 export const P_GLYPH = 11;
 export const R_GLYPH = 12;
 export const SPACE_GLYPH = 13;
-export function markerGlyphs(number: number): number[] {
-  const digits = String(Math.max(0, Math.floor(number))).slice(-(MAX_GLYPHS - 4));
+/** The lowercase letters of "preview", after the space. */
+const LOWER: Record<string, number> = { p: 14, r: 15, e: 16, v: 17, i: 18, w: 19 };
+export function markerGlyphs(number: number, preview = false): number[] {
+  if (preview) return [P_GLYPH, R_GLYPH, SPACE_GLYPH, ...[...'preview'].map((c) => LOWER[c]!)];
+  const digits = String(Math.max(0, Math.floor(number))).slice(-4);
   return [P_GLYPH, R_GLYPH, SPACE_GLYPH, HASH_GLYPH, ...[...digits].map(Number)];
 }
 

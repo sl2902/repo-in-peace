@@ -118,14 +118,16 @@ export function PrMarkers({ model }: { model: SceneModel }) {
       posts.current?.setMatrixAt(slot, placement(foot.x, 0, foot.z, s, STAKE_H * shown, s));
       const plateY = STAKE_H * shown - PLATE_H / 2;
       plates.current?.setMatrixAt(slot, placement(foot.x, plateY, foot.z + POST_W / 2 + 0.016, s, s, s));
-      const cells = markerGlyphs(o.number);
+      const cells = markerGlyphs(o.number, o.preview === true);
+      // "PR preview" is wider than "PR #1234": close up the glyphs so it stays on the plaque.
+      const pitch = Math.min(GLYPH_W, (PLATE_W - 0.06) / cells.length);
       const values = assets.cells.array as Float32Array;
       for (let j = 0; j < MAX_GLYPHS; j++) {
         const at = slot * MAX_GLYPHS + j;
         const visible = j < cells.length && shown > 0;
-        const left = foot.x - ((cells.length - 1) * GLYPH_W) / 2 + j * GLYPH_W;
+        const left = foot.x - ((cells.length - 1) * pitch) / 2 + j * pitch;
         values[at] = cells[j] ?? 0;
-        glyphs.current?.setMatrixAt(at, placement(left, plateY, foot.z + POST_W / 2 + 0.034, visible ? 1 : 0, visible ? 1 : 0, 1));
+        glyphs.current?.setMatrixAt(at, placement(left, plateY, foot.z + POST_W / 2 + 0.034, visible ? pitch / GLYPH_W : 0, visible ? 1 : 0, 1));
       }
       assets.cells.needsUpdate = true;
     }
