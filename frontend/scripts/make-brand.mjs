@@ -17,7 +17,7 @@ const FONT = fileURLToPath(new URL('../public/fonts/creepster/Creepster-Regular.
  * (for example `{ title: 'RIP', name: '3D FILE', year: 'BROWSER', epitaph: ['Flew over files.', 'Rose again.'] }`) and run this again.
  * "FSN" is plain carved text in the same lettering as the rest: no logo, motif, colour or branded lettering of SGI's.
  */
-export const INSCRIPTION = { title: 'RIP', name: 'FSN', year: '1992', epitaph: ['Flew over files.', 'Rose again.'] };
+export const INSCRIPTION = { title: 'RIP', name: 'FSN', year: '1993', epitaph: ['Flew over files.', 'Rose again.'] };
 
 /** The tagline, shared by the landing page (src/ui/Landing.tsx says the same) and the social image. */
 const TAGLINE =

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" width="240" height="300" role="img" aria-labelledby="t">
-<title id="t">Repo In Peace: a tombstone carved RIP FSN 1992 Flew over files. Rose again., a shovel leaning on it</title>
+<title id="t">Repo In Peace: a tombstone carved RIP FSN 1993 Flew over files. Rose again., a shovel leaning on it</title>
 <defs>
   <linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3b0c8"/><stop offset="1" stop-color="#5b6886"/></linearGradient>
   <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4128"/><stop offset="1" stop-color="#3b2a1c"/></linearGradient>
@@ -9,7 +9,7 @@
 <g font-family="Georgia, 'Times New Roman', 'DejaVu Serif', serif" text-anchor="middle">
   <text x="120" y="106.4" font-size="40" fill="#c6d0e2" opacity="0.55" font-weight="700" letter-spacing="4">RIP</text><text x="120" y="104" font-size="40" fill="#232a3c" font-weight="700" letter-spacing="4">RIP</text>
   <text x="120" y="147.56" font-size="26" fill="#c6d0e2" opacity="0.55" font-weight="700" letter-spacing="3">FSN</text><text x="120" y="146" font-size="26" fill="#232a3c" font-weight="700" letter-spacing="3">FSN</text>
-  <text x="120" y="177.2" font-size="20" fill="#c6d0e2" opacity="0.55" letter-spacing="2">1992</text><text x="120" y="176" font-size="20" fill="#232a3c" letter-spacing="2">1992</text>
+  <text x="120" y="177.2" font-size="20" fill="#c6d0e2" opacity="0.55" letter-spacing="2">1993</text><text x="120" y="176" font-size="20" fill="#232a3c" letter-spacing="2">1993</text>
   <text x="120" y="210.81" font-size="13.5" fill="#c6d0e2" opacity="0.55" font-style="italic">Flew over files.</text><text x="120" y="210" font-size="13.5" fill="#232a3c" font-style="italic">Flew over files.</text>
   <text x="120" y="228.81" font-size="13.5" fill="#c6d0e2" opacity="0.55" font-style="italic">Rose again.</text><text x="120" y="228" font-size="13.5" fill="#232a3c" font-style="italic">Rose again.</text>
 </g>
