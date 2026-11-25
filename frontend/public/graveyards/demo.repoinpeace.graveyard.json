@@ -2756,7 +2756,7 @@
       "decayState": "fresh",
       "hot": false,
       "importedBy": [],
-      "eulogy": "Here lies make-brand.mjs, once a logo's creator, now at rest."
+      "eulogy": "Here lies make-brand.mjs, a logo’s creator, now at rest. Nothing in the project imports it, and nothing runs it."
     },
     {
       "path": "frontend/scripts/make-cursors.mjs",
@@ -7676,7 +7676,7 @@
           "typeOnly": true
         }
       ],
-      "eulogy": "Casts her shadow over the moonlit sky, a timeless guardian of celestial events. Still watched, though her passage grows faint with age."
+      "eulogy": "Casts her shadow over the moonlit sky, a guardian of celestial events. Still watched, as she crosses the moon on every pass."
     },
     {
       "path": "frontend/src/scene/Atmosphere.tsx",
