@@ -124,6 +124,13 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Leaving the scene by the app's own way (← Graveyards) also ends the tour: past the intro, the tour only runs in the scene. (The
+  // intro's own moves, from the landing page through the boot screen, are step 0.)
+  const leftScene = state.t.step > 0 && nav.screen !== 'scene';
+  useEffect(() => {
+    if (leftScene) send('exit');
+  }, [leftScene]);
+
   // Camera input from the user (a drag, a scroll, a fly key) pauses the tour.
   const phase = state.t.phase;
   useEffect(() => {
