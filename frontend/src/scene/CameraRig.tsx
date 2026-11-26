@@ -212,7 +212,7 @@ export function CameraRig({ model }: { model: SceneModel }) {
       registerScene({
         targets: model.flyTargets,
         start: shot.pose,
-        fly: (to: CameraPose) => {
+        fly: (to: CameraPose, durationMs?: number) => {
           const orbit = controls.current;
           if (!orbit) return;
           const from: CameraPose = {
@@ -220,7 +220,7 @@ export function CameraRig({ model }: { model: SceneModel }) {
             target: vec3(orbit.target.x, orbit.target.y, orbit.target.z),
           };
           endOpening.current(); // a flight (flyTo, Reset view, a double-click) ends the opening move and goes straight where it was asked
-          flight.current = startFlight(from, clampPose(to, limits), performance.now());
+          flight.current = startFlight(from, clampPose(to, limits), performance.now(), durationMs);
         },
         screenBoxOf: (path: string) => {
           const box = model.pickTargets.find((t) => t.path === path);

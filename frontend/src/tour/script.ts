@@ -1,4 +1,5 @@
 import type { FactId } from '@shared/vocabulary';
+import type { CameraPose } from '../model/camera-pose';
 import { DIG_MIN_MS } from '../model/digging-timing';
 import { OPENING_DURATION_MS } from '../model/framing';
 import { endOf } from '../model/gravedigger';
@@ -65,6 +66,29 @@ export const STEPS: readonly Step[] = [
   { id: 'resurrect', actions: [{ kind: 'fly', path: GRAVES.ghost, legend: 'ghost' }, { kind: 'select', path: GRAVES.ghost }, { kind: 'hold', seconds: 1.5 }, { kind: 'resurrect', path: GRAVES.ghost }, { kind: 'result', path: GRAVES.ghost }, { kind: 'hold', seconds: 1.5 }] },
   { id: 'end', actions: [{ kind: 'overview' }, { kind: 'endCard' }] },
 ];
+
+/**
+ * Where the idea step's slow pan ends: the overview turned about its look-at point by `PAN_DEGREES`, a little closer and lower, so the
+ * rows slide past. Pure, from the scene's own starting overview.
+ */
+export const PAN_DEGREES = 32;
+export function panPose(start: CameraPose): CameraPose {
+  const a = (PAN_DEGREES * Math.PI) / 180;
+  const dx = start.position.x - start.target.x;
+  const dz = start.position.z - start.target.z;
+  const closer = 0.82;
+  return {
+    target: start.target,
+    position: {
+      x: start.target.x + (dx * Math.cos(a) - dz * Math.sin(a)) * closer,
+      y: start.target.y + (start.position.y - start.target.y) * 0.78,
+      z: start.target.z + (dx * Math.sin(a) + dz * Math.cos(a)) * closer,
+    },
+  };
+}
+
+/** The kind of grave a tour path is: the ghost is the one deleted file, the rest are stones. */
+export const kindOf = (path: string): 'file' | 'ghost' => (path === GRAVES.ghost ? 'ghost' : 'file');
 
 export interface NarrationStep {
   id: string;

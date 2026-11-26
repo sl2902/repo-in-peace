@@ -24,6 +24,11 @@ import { clearSelection } from './store/selection-store';
 import { clearPrSession, recordFoundPrs } from './store/pr-store';
 import { resetPanels } from './store/panels-store';
 import { availability, fetchOpenPrs, fetchPrConfig, type PrConfigAnswer } from './ui/pr-client';
+import { FIRST_STEP, Tour, type TourMode } from './tour/Tour';
+import { startClip } from './tour/audio';
+
+/** `?tour=real` on the landing page: the tour's Bury and Resurrect open real pull requests; otherwise they are previews. */
+const tourModeOf = (search: string): TourMode => (new URLSearchParams(search).get('tour') === 'real' ? 'real' : 'preview');
 
 /** Development builds only: the performance overlay and the other extras (`dev/DevExtras.tsx`). Null, and not in the bundle, in production. */
 const DevExtras = import.meta.env.DEV ? lazy(() => import('./dev/DevExtras')) : null;
@@ -70,11 +75,11 @@ export function App() {
   }, [screen]);
 
   const chooseDemo = useCallback(
-    (name: string, counts: Counts) => {
+    (name: string, counts?: Counts) => {
       const url = new URL(window.location.href);
       url.search = `?graveyard=${encodeURIComponent(name)}`;
       window.history.pushState(null, '', url);
-      dispatch({ type: 'choose', source: { kind: 'demo', name }, now: performance.now(), counts });
+      dispatch({ type: 'choose', source: { kind: 'demo', name }, now: performance.now(), ...(counts ? { counts } : {}) });
     },
     [dispatch],
   );
@@ -105,30 +110,58 @@ export function App() {
     dispatch({ type: 'enter' });
   }, [dispatch]);
 
-  // The landing page needs no WebGL (it has no 3D), so it shows even where the graveyard can't be drawn.
-  if (state.screen === 'landing') return <Landing onEnter={enter} />;
-  if (!webgl) {
-    return <StatusMessage title="WebGL is not available" message="This browser cannot draw the graveyard. Try another browser, or turn on hardware acceleration." />;
-  }
-  switch (state.screen) {
-    case 'boot':
-      return <BootScreen baseUrl={baseUrl} notice={state.notice} onChooseDemo={chooseDemo} onChooseFile={chooseFile} />;
-    case 'digging':
-      return <Digging key={sourceKey(state.source)} state={state} baseUrl={baseUrl} dispatch={dispatch} />;
-    case 'error':
-      return (
-        <>
-          <StatusMessage title={state.title} message={state.message} details={state.details} />
-          <div className="status-actions">
-            <button type="button" onClick={back}>
-              Back to the graveyards
-            </button>
-          </div>
-        </>
-      );
-    case 'scene':
-      // Keyed on the source, so another graveyard is a new scene: the old one is unmounted and its GPU resources are freed.
-      return <Scene key={sourceKey(state.source)} model={state.model} source={state.source} onBack={back} />;
+  // The guided tour (guided-tour spec), over whichever screen it has reached. Take the tour's click starts the first clip, so the
+  // browser lets the narration play.
+  const [tourMode, setTourMode] = useState<TourMode | null>(null);
+  const startTourFromLanding = useCallback(() => {
+    startClip(FIRST_STEP);
+    setTourMode(tourModeOf(window.location.search));
+  }, []);
+  const toLanding = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.search = '';
+    window.history.pushState(null, '', url);
+    setState({ screen: 'landing' });
+  }, []);
+  const endTour = useCallback(() => setTourMode(null), []);
+  const tourDemo = state.screen === 'scene' && state.source.kind === 'demo' ? state.source.name : null;
+  const tourEl =
+    tourMode === null ? null : (
+      <Tour mode={tourMode} onExit={endTour} nav={{ screen: state.screen, demo: tourDemo, toLanding, enter, choose: (name) => chooseDemo(name) }} />
+    );
+  return (
+    <>
+      {screenOf()}
+      {tourEl}
+    </>
+  );
+
+  function screenOf() {
+    // The landing page needs no WebGL (it has no 3D), so it shows even where the graveyard can't be drawn.
+    if (state.screen === 'landing') return <Landing onEnter={enter} onTour={startTourFromLanding} />;
+    if (!webgl) {
+      return <StatusMessage title="WebGL is not available" message="This browser cannot draw the graveyard. Try another browser, or turn on hardware acceleration." />;
+    }
+    switch (state.screen) {
+      case 'boot':
+        return <BootScreen baseUrl={baseUrl} notice={state.notice} onChooseDemo={chooseDemo} onChooseFile={chooseFile} />;
+      case 'digging':
+        return <Digging key={sourceKey(state.source)} state={state} baseUrl={baseUrl} dispatch={dispatch} />;
+      case 'error':
+        return (
+          <>
+            <StatusMessage title={state.title} message={state.message} details={state.details} />
+            <div className="status-actions">
+              <button type="button" onClick={back}>
+                Back to the graveyards
+              </button>
+            </div>
+          </>
+        );
+      case 'scene':
+        // Keyed on the source, so another graveyard is a new scene: the old one is unmounted and its GPU resources are freed.
+        return <Scene key={sourceKey(state.source)} model={state.model} source={state.source} onBack={back} />;
+    }
   }
 }
 

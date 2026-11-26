@@ -1,0 +1,161 @@
+/* The guided tour (guided-tour spec): the caption band and its controls at the bottom, and the end card. Over every panel. */
+
+/* The band has a fixed height, and while the tour runs the scene stops above it, so every shot (the result shot too) frames what is
+   seen, not what the band covers. Three caption lines and the controls fit. */
+:root {
+  --tour-band: 8.8rem;
+}
+
+html.touring .scene {
+  bottom: var(--tour-band);
+}
+
+.tour {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--tour-band);
+  z-index: 30;
+  padding: 0.55rem 1.5rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: rgba(4, 6, 12, 0.88);
+  border-top: 1px solid var(--rim);
+  color: var(--ink);
+}
+
+.tour-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.tour button,
+.tour-end button {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: rgba(20, 28, 46, 0.95);
+  border: 1px solid var(--rim);
+  border-radius: 4px;
+  padding: 0.25rem 0.7rem;
+  cursor: pointer;
+}
+
+.tour button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tour button:focus-visible,
+.tour-end button:focus-visible,
+.tour-end a:focus-visible {
+  outline: 2px solid #9fc3ff;
+  outline-offset: 2px;
+}
+
+.tour .tour-primary,
+.tour-end .tour-primary {
+  background: #2c4a7a;
+  border-color: #9fc3ff;
+}
+
+.tour-progress {
+  margin-left: 0.5rem;
+  margin-right: auto;
+  font-size: 0.8rem;
+  color: var(--ink-dim);
+}
+
+/* 1.25 rem light text on the near-black band: about 12:1 contrast. */
+.tour-caption {
+  margin: 0 auto;
+  max-width: 62rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  text-align: center;
+  color: #eef3fb;
+}
+
+.tour-note {
+  margin-left: auto;
+  font-size: 0.72rem;
+  text-align: center;
+  color: var(--ink-dim);
+}
+
+.tour-end {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  width: min(40rem, calc(100vw - 2rem));
+  padding: 1.8rem 2rem 1.4rem;
+  background: var(--panel);
+  border: 1px solid var(--rim);
+  border-radius: 8px;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.7);
+  text-align: center;
+  color: var(--ink);
+}
+
+.tour-end-title {
+  margin: 0;
+  font-family: 'Creepster', fantasy;
+  font-weight: 400;
+  font-size: 3rem;
+  line-height: 1;
+  color: #d8e4f5;
+}
+
+.tour-end-line {
+  margin: 0.9rem 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1.25rem;
+}
+
+.tour-end-command {
+  margin: 0 auto 0.9rem;
+  padding: 0.55rem 0.8rem;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(160, 190, 235, 0.2);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #7dff9a;
+}
+
+.tour-end-links {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+}
+
+.tour-end-links a {
+  color: #9fc3ff;
+}
+
+.tour-end-actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+}
+
+.tour-end-credit {
+  margin: 1rem 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-dim);
+}
+
+/* The tour's pointer into the legend: the entry for the stone on screen. */
+.legend li.legend-highlight {
+  outline: 1px solid #9fc3ff;
+  outline-offset: 3px;
+  border-radius: 3px;
+  background: rgba(60, 90, 140, 0.25);
+}

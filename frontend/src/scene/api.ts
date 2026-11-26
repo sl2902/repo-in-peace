@@ -17,8 +17,8 @@ export interface SceneRegistration {
   targets: ReadonlyMap<string, FlyTarget>;
   /** The starting overview that `resetView` flies back to. */
   start: CameraPose;
-  /** Starts a smooth flight of the camera to this pose. */
-  fly: (to: CameraPose) => void;
+  /** Starts a smooth flight of the camera to this pose (1 s, or `durationMs`). */
+  fly: (to: CameraPose, durationMs?: number) => void;
   /** The pose `flyTo` uses for this grave: a view of its face with nothing in the way when there is one (`model/clear-view.ts`). */
   poseFor?: (path: string) => CameraPose | undefined;
   /** The box on the page (pixels) that the stone or ghost with this path covers now, or null when it is unknown or behind the camera. */
@@ -83,6 +83,39 @@ export function resetView(): boolean {
   clearSelection();
   setFlownTo(null);
   registered.fly(registered.start);
+  return true;
+}
+
+/**
+ * The guided tour's camera (guided-tour spec): `flyTo`, or under reduced motion a cut to the same pose.
+ * @returns whether the path is in the scene
+ */
+export function goTo(path: string, cut: boolean): boolean {
+  if (!cut || registered?.jump === undefined) return flyTo(path);
+  const pose = registered.poseFor?.(path) ?? flyToPose(registered.targets, path);
+  if (pose === undefined) return false;
+  registered.jump(pose);
+  setFlownTo(path);
+  return true;
+}
+
+/** The tour's slow pan from where the camera is to `to(start)`, the scene's starting overview; a cut under reduced motion. */
+export function panTo(to: (start: CameraPose) => CameraPose, seconds: number, cut: boolean): boolean {
+  if (registered === null) return false;
+  setFlownTo(null);
+  const pose = to(registered.start);
+  if (cut && registered.jump) registered.jump(pose);
+  else registered.fly(pose, seconds * 1000);
+  return true;
+}
+
+/** The tour's way back to the overview: `resetView`, or a cut under reduced motion. */
+export function overview(cut: boolean): boolean {
+  if (registered === null) return false;
+  if (!cut || registered.jump === undefined) return resetView();
+  clearSelection();
+  setFlownTo(null);
+  registered.jump(registered.start);
   return true;
 }
 

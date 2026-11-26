@@ -134,9 +134,9 @@ function Moon() {
 /**
  * The landing page at the bare address (landing page request): the full logo, the title in Creepster, one line, and the way in.
  * A static night drawn in SVG behind it (moon and glow, stars, the witch bobbing in front of the moon, a low line of trees and stones); no 3D, so it opens at once. The
- * stars twinkle very slowly, and not at all under reduced motion (index.css). "Take the tour" goes to the boot screen for now.
+ * stars twinkle very slowly, and not at all under reduced motion (index.css). "Take the tour" starts the guided tour (tour/Tour.tsx).
  */
-export function Landing({ onEnter }: { onEnter: () => void }) {
+export function Landing({ onEnter, onTour }: { onEnter: () => void; onTour: () => void }) {
   const stars = useMemo(starField, []);
   return (
     <main className="landing" aria-labelledby="landing-title">
@@ -178,8 +178,7 @@ export function Landing({ onEnter }: { onEnter: () => void }) {
           <button type="button" className="landing-primary" onClick={onEnter}>
             Enter the graveyard
           </button>
-          {/* The guided tour is a later task: until then, Take the tour goes to the boot screen too. */}
-          <button type="button" className="landing-secondary" onClick={onEnter}>
+          <button type="button" className="landing-secondary" onClick={onTour}>
             Take the tour
           </button>
         </div>

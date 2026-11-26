@@ -10,13 +10,13 @@ export const FLIGHT_DURATION_MS = 1000;
 
 export type FlightState =
   | { readonly phase: 'idle' }
-  | { readonly phase: 'flying'; readonly from: CameraPose; readonly to: CameraPose; readonly startedAt: number };
+  | { readonly phase: 'flying'; readonly from: CameraPose; readonly to: CameraPose; readonly startedAt: number; readonly durationMs: number };
 
 export const IDLE: FlightState = { phase: 'idle' };
 
-/** Starts a flight at time `now`, replacing any flight that is still going. */
-export function startFlight(from: CameraPose, to: CameraPose, now: number): FlightState {
-  return { phase: 'flying', from, to, startedAt: now };
+/** Starts a flight at time `now`, replacing any flight that is still going. `durationMs`: the tour's slow pan is longer than a flight. */
+export function startFlight(from: CameraPose, to: CameraPose, now: number, durationMs: number = FLIGHT_DURATION_MS): FlightState {
+  return { phase: 'flying', from, to, startedAt: now, durationMs };
 }
 
 /** Ends a flight where it is: the camera stays wherever it was last put. */
@@ -38,6 +38,6 @@ export function stepFlight(state: FlightState, now: number): FlightStep {
   if (state.phase === 'idle') return { state, pose: undefined };
 
   const elapsed = Math.max(0, now - state.startedAt);
-  if (elapsed >= FLIGHT_DURATION_MS) return { state: IDLE, pose: state.to };
-  return { state, pose: interpolatePose(state.from, state.to, elapsed / FLIGHT_DURATION_MS) };
+  if (elapsed >= state.durationMs) return { state: IDLE, pose: state.to };
+  return { state, pose: interpolatePose(state.from, state.to, elapsed / state.durationMs) };
 }

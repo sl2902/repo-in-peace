@@ -97,6 +97,18 @@ export function setPrRequest(kind: GraveKind, path: string, state: PrRequestStat
   notify();
 }
 
+/** Forgets one grave's pull request and request (the tour's Back over its Bury or Resurrect). */
+export function dropPr(kind: GraveKind, path: string): void {
+  const key = graveKey(kind, path);
+  if (!session.prs.has(key) && !session.requests.has(key)) return;
+  const prs = new Map(session.prs);
+  const requests = new Map(session.requests);
+  prs.delete(key);
+  requests.delete(key);
+  session = { prs, requests };
+  notify();
+}
+
 /** Forgets the session: on leaving the scene. */
 export function clearPrSession(): void {
   if (session.prs.size === 0 && session.requests.size === 0) return;

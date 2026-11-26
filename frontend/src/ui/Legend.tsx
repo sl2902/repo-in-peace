@@ -5,6 +5,7 @@ import type { Legend as LegendModel } from '../model/legend';
 import { overridesOf, prLegendLines } from '../model/pr-scene';
 import type { SceneModel } from '../model/scene-model';
 import { usePrSession } from '../store/pr-store';
+import { useLegendHighlight } from '../tour/legend-highlight';
 
 /**
  * What each look means, grouped by dimension in the same groups as the stats panel, with the real thresholds of this data file, and
@@ -22,6 +23,12 @@ export function Legend({ legend, lookup }: { legend: LegendModel; lookup: SceneM
   useSettleOnOpen('legend', shown);
   const body = useRef<HTMLDivElement>(null);
   useScrollFade(body, shown);
+  // The guided tour points at one entry while it shows a stone of that kind: marked, and scrolled into view.
+  const highlight = useLegendHighlight();
+  useEffect(() => {
+    if (!shown || highlight === null) return;
+    body.current?.querySelector('.legend-highlight')?.scrollIntoView({ block: 'nearest' });
+  }, [shown, highlight]);
   return (
     <section ref={root} className="legend" aria-label="Legend">
       <button type="button" className="panel-toggle" aria-expanded={shown} aria-controls="legend-body" onClick={(event) => {
@@ -41,7 +48,7 @@ export function Legend({ legend, lookup }: { legend: LegendModel; lookup: SceneM
               {group.note !== undefined && <p className="legend-note">{group.note}</p>}
               <ul>
                 {group.entries.map((entry) => (
-                  <li key={entry.id}>
+                  <li key={entry.id} className={entry.id === highlight ? 'legend-highlight' : undefined} aria-current={entry.id === highlight ? 'true' : undefined}>
                     <span className={`swatch swatch-${entry.id}`} aria-hidden="true" />
                     <div>
                       <strong>{entry.title}</strong>
