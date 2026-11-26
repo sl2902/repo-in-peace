@@ -1,0 +1,39 @@
+{
+  "steps": {
+    "bury": {
+      "file": "/tour/bury.mp3",
+      "seconds": 13.656,
+      "hash": "81540f78040066427cbf959f5eda7851dffff6601b5854296c6554a4ceda6fe9"
+    },
+    "cracked": {
+      "file": "/tour/cracked.mp3",
+      "seconds": 16.512,
+      "hash": "5da3c342321a16833f1779ea54e141547b554c5dad43ae7545a756e4dd8befe5"
+    },
+    "end": {
+      "file": "/tour/end.mp3",
+      "seconds": 13.656,
+      "hash": "256c6738b15f4471e17beb6e8022f959bf586951b4351aedc405a25f1d3eb9a5"
+    },
+    "idea": {
+      "file": "/tour/idea.mp3",
+      "seconds": 20.952,
+      "hash": "cbf3ebbdf9459535abb3f0adfbd73a4ddd0b4561022153db86e6ac07ab6efcfb"
+    },
+    "intro": {
+      "file": "/tour/intro.mp3",
+      "seconds": 14.112,
+      "hash": "89d2211b850ba18cf1316fa4d393ae70a88a44aa59dca4ad85897d72e84014cb"
+    },
+    "resurrect": {
+      "file": "/tour/resurrect.mp3",
+      "seconds": 12.456,
+      "hash": "6d734829e3cc8fd122f0de0ae492c0f032086d4be4a31fdbe0e6ee4c6216049d"
+    },
+    "stones": {
+      "file": "/tour/stones.mp3",
+      "seconds": 23.064,
+      "hash": "d3a7460fab405ed4987107facdb64ad001de893c2690e0bee2dcdacd3d6831fe"
+    }
+  }
+}

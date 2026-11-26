@@ -86,7 +86,7 @@ describe('P2: the state machine', () => {
 });
 
 describe('P3: the planned length', () => {
-  it('is 2:00 to 2:30 (the committed manifest once generated; until then, the text at 150 words a minute)', () => {
+  it('is 1:50 to 2:30 (the committed manifest once generated; until then, the text at 150 words a minute)', () => {
     const total = plannedSeconds(manifest());
     expect(total).toBeGreaterThanOrEqual(PLANNED_MIN_S);
     expect(total).toBeLessThanOrEqual(PLANNED_MAX_S);

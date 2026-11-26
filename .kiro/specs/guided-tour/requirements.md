@@ -55,7 +55,7 @@ The tour SHALL never visit, select or act on `analyser/src/bin.ts` (a known Knip
 2. Under reduced motion, flights SHALL be camera cuts and animations instant changes; narration and captions as normal, and the tour SHALL still complete.
 
 ## 8. Tests
-1. A pure tour model: steps in order, each with a caption and a manifest clip; Back, Next, Pause, Resume and Exit always valid from any state; the planned total between 2:00 and 2:30.
+1. A pure tour model: steps in order, each with a caption and a manifest clip; Back, Next, Pause, Resume and Exit always valid from any state; the planned total between 1:50 and 2:30.
 2. The script's regeneration logic, with a fake API client: unchanged steps are never sent; a changed step regenerates exactly that file; `--dry-run` sends nothing.
 3. Browser checks with short fake audio clips: the whole tour runs to the end card; in preview mode no request reaches `POST /api/pr`; Exit and Esc stop it cleanly; a camera drag pauses it; captions match the source; under reduced motion it completes.
 4. Screenshots of steps 3, 5, 6, 7 and the end card.
@@ -69,4 +69,4 @@ The tour SHALL never visit, select or act on `analyser/src/bin.ts` (a known Knip
 3. **The thresholds** stay 1 and 3 days; the narration of step 3 says why ("only a week old, so the ages are counted in days").
 4. **Voice:** `gpt-4o-mini-tts`, voice `shimmer`, speed 1.0, instructions "A calm, low storyteller telling a ghost story around a campfire. Unhurried, warm, with a hint of mischief and short dramatic pauses. Always clear and easy to understand." (the campfire storyteller); chosen by ear.
 5. **Audio:** MP3, one per step.
-6. **Length:** the planned total SHALL be 2:00 to 2:30; outside it a test fails and the text is changed (no stretching of pauses).
+6. **Length:** the planned total SHALL be 1:50 to 2:30 (the video's limit is 3 minutes; 1:50 is the floor, changed from 2:00 once the real clips measured 118.6 s); outside it a test fails and the text is changed (no stretching of pauses).

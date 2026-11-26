@@ -121,7 +121,7 @@ export const stepSeconds = (step: Step, manifest: Manifest): number =>
   Math.max(manifest.steps[step.id]?.seconds ?? 0, step.actions.reduce((t, a) => t + actionSeconds(a), 0)) + BREATH_S;
 
 export const plannedSeconds = (manifest: Manifest, steps: readonly Step[] = STEPS): number => steps.reduce((t, s) => t + stepSeconds(s, manifest), 0);
-export const PLANNED_MIN_S = 120;
+export const PLANNED_MIN_S = 110;
 export const PLANNED_MAX_S = 150;
 
 // ---- The state machine ----

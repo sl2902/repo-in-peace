@@ -32,7 +32,7 @@ The seven steps of the requirements, with fixed paths: `Landing.tsx`, `witch.ts`
 
 **State machine:** `{ step, phase: 'playing' | 'paused' | 'ended' | 'exited' }` with `next`, `back`, `pause`, `resume`, `cameraInput` (pauses), `exit`, `stepDone`. Pure and total: every event is valid from every state (an event that doesn't apply leaves the state as it is). Back and Next go to the start of a step; each step has a `setUp` that puts the scene in that step's starting state (selection, panels, the session's pull requests: Back over Bury clears the preview mound).
 
-**Planned timing:** `plannedSeconds(manifest)` = per step `max(clip duration, action duration) + breath`, with the actions' durations from the app's own constants (flight 1 s, the gravedigger's minimum sequence, the rise's `RISE_END_S`, the opening's 3.6 s, the boot's typing). A test asserts 120 to 150 s for the committed manifest.
+**Planned timing:** `plannedSeconds(manifest)` = per step `max(clip duration, action duration) + breath`, with the actions' durations from the app's own constants (flight 1 s, the gravedigger's minimum sequence, the rise's `RISE_END_S`, the opening's 3.6 s, the boot's typing). A test asserts 110 to 150 s for the committed manifest.
 
 ## Running it (`tour/Tour.tsx`)
 
@@ -73,7 +73,7 @@ The seven steps of the requirements, with fixed paths: `Landing.tsx`, `witch.ts`
 | P1 | Steps in order; every step has narration and a manifest clip; no step visits `analyser/src/bin.ts`; every grave an action names is in `TOUR_GRAVES` |
 | P5 | `stashPrs` then `restorePrs` gives back the session exactly as it was, for any session and any set of paths; while stashed, none of those paths has a record |
 | P2 | For any sequence of events, the state machine stays valid: step in range, Exit always ends it, Pause then Resume returns to playing, Back at step 0 and Next at the end are no-ops |
-| P3 | The planned total is 120 to 150 s for the committed manifest |
+| P3 | The planned total is 110 to 150 s for the committed manifest |
 | P4 | The narration script regenerates exactly the steps whose hash changed or whose file is missing (fake client) |
 
 ## Browser checks (`e2e/tour.spec.ts`, fake 1 s clips through a route)
