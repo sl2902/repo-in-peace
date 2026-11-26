@@ -34,6 +34,8 @@ export interface NarrationStep {
   voice?: string;
   /** This step's delivery, instead of INSTRUCTIONS. */
   instructions?: string;
+  /** False: a clip for the video, not a tour step (generated all the same). */
+  tour?: boolean;
 }
 export interface Manifest {
   /** The speed of the clips, when `--speed` set one; later runs use it unless given another. */

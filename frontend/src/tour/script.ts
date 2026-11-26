@@ -117,10 +117,15 @@ export interface NarrationStep {
   caption?: string;
   voice?: string;
   instructions?: string;
+  /** False: a clip for the video (the Kiro section), not a tour step. */
+  tour?: boolean;
 }
-export const NARRATION: readonly NarrationStep[] = (narration as { steps: NarrationStep[] }).steps;
+/** Every clip of the narration source, the tour's and the video's. */
+export const ALL_NARRATION: readonly NarrationStep[] = (narration as { steps: NarrationStep[] }).steps;
+/** The tour's steps' narration, in order. */
+export const NARRATION: readonly NarrationStep[] = ALL_NARRATION.filter((n) => n.tour !== false);
 export const captionOf = (id: string): string => {
-  const n = NARRATION.find((s) => s.id === id);
+  const n = ALL_NARRATION.find((s) => s.id === id);
   return n?.caption ?? n?.text ?? '';
 };
 

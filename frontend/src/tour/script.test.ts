@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Graveyard } from '@shared/graveyard-schema';
 import { SPEED, VOICE, stepHash } from '../../scripts/make-narration';
 import {
+  ALL_NARRATION,
   NARRATION,
   NEVER_VISITED,
   PLANNED_MAX_S,
@@ -34,7 +35,7 @@ const committed = (): (Manifest & { speed?: number }) | null => (existsSync(MANI
 /** The steps whose committed clip is missing, or was made from other words or settings (the script's own hash). */
 const staleClips = (): string[] => {
   const m = committed();
-  return NARRATION.filter((n) => m?.steps[n.id]?.hash !== stepHash(n, n.voice ?? VOICE, m?.speed ?? SPEED)).map((n) => n.id);
+  return ALL_NARRATION.filter((n) => m?.steps[n.id]?.hash !== stepHash(n, n.voice ?? VOICE, m?.speed ?? SPEED)).map((n) => n.id);
 };
 /** The committed clips' lengths while they match the narration; until the narration is generated again, the estimate. */
 const manifest = (): Manifest => (staleClips().length === 0 ? committed()! : estimated());

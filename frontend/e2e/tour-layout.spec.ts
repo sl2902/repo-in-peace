@@ -69,8 +69,8 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]
     expect(scene.y + scene.height).toBeLessThanOrEqual(band.y + 1);
 
     // Every piece of every caption, put in the band: two lines at most, nothing cut off.
-    const narration = JSON.parse(readFileSync(new URL('../src/tour/narration.json', import.meta.url), 'utf8')) as { steps: Array<{ text: string; caption?: string }> };
-    const pieces = narration.steps.flatMap((n) => captionChunks(n.caption ?? n.text));
+    const narration = JSON.parse(readFileSync(new URL('../src/tour/narration.json', import.meta.url), 'utf8')) as { steps: Array<{ text: string; caption?: string; tour?: boolean }> };
+    const pieces = narration.steps.filter((n) => n.tour !== false).flatMap((n) => captionChunks(n.caption ?? n.text));
     const tooBig = await page.locator('.tour-caption').evaluate((el, texts) => {
       const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
       const range = document.createRange();

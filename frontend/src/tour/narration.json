@@ -1,5 +1,5 @@
 {
-  "_about": "The guided tour's narration (guided-tour spec): one entry per step, read by scripts/make-narration.ts (the audio) and by the tour (the captions). `text` is what is spoken; `caption` (when given) is what is shown, where the spoken text spells something out for the voice. `voice` overrides the script's voice for one step, and `instructions` its delivery. Changing an entry regenerates only that step's audio.",
+  "_about": "The guided tour's narration (guided-tour spec): one entry per step, read by scripts/make-narration.ts (the audio) and by the tour (the captions). `text` is what is spoken; `caption` (when given) is what is shown, where the spoken text spells something out for the voice. `voice` overrides the script's voice for one step, and `instructions` its delivery. An entry with `\"tour\": false` is a clip for the video, not a tour step: it is generated like the others but the tour never plays it. Changing an entry regenerates only that step's audio.",
   "steps": [
     {
       "id": "intro",
@@ -57,6 +57,13 @@
       "id": "end",
       "instructions": "A storyteller telling a ghost story around a campfire. Warm and inviting. Always clear and easy to understand.",
       "text": "Repo In Peace found its own dead code. It's for maintainers and teams who want to find dead code and actually clear it. Try it on your own repo with one command, then open the result here. Let your dead code rest."
+    },
+    {
+      "id": "kiro",
+      "tour": false,
+      "instructions": "A warm, sincere narrator stepping out of the ghost story for a personal note: friendly, grateful, a little lighter. Always clear and easy to understand.",
+      "text": "I'm a data engineer, not a TypeScript developer. Kiro made this possible: specs I reviewed in plain English, steering to keep the rules, a hook that stops Kiro running the full test suite, a reviewer agent for the eulogies, and the GitHub M C P to check the real pull requests.",
+      "caption": "I'm a data engineer, not a TypeScript developer. Kiro made this possible: specs I reviewed in plain English, steering to keep the rules, a hook that stops Kiro running the full test suite, a reviewer agent for the eulogies, and the GitHub MCP to check the real pull requests."
     }
   ]
 }
