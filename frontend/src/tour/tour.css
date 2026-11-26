@@ -1,32 +1,52 @@
 /* The guided tour (guided-tour spec): the caption band and its controls at the bottom, and the end card. Over every panel. */
 
-/* The band has a fixed height, and while the tour runs the scene stops above it, so every shot (the result shot too) frames what is
-   seen, not what the band covers. Three caption lines and the controls fit. */
+/* The caption band: at most 60% of the width (less on a small screen, to clear the side panels), centred and raised off the bottom edge, with the tour's controls centred under it, so
+   it covers none of the app's bottom-left buttons (a browser check measures it). Its height is fixed, and while the tour runs the
+   scene stops above it (html.touring), so every shot, the result shot too, frames what is seen. Two caption lines, the status line
+   and the note fit. */
 :root {
-  --tour-band: 8.8rem;
+  --tour-band-h: 6rem;
+  --tour-controls-h: 1.9rem;
+  --tour-gap: 0.45rem;
+  --tour-bottom: 0.9rem;
+  --tour-strip: calc(var(--tour-bottom) + var(--tour-controls-h) + var(--tour-gap) + var(--tour-band-h) + 0.4rem);
 }
 
 html.touring .scene {
-  bottom: var(--tour-band);
+  bottom: var(--tour-strip);
 }
 
 .tour {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--tour-band);
+  left: 50%;
+  bottom: var(--tour-bottom);
+  transform: translateX(-50%);
+  /* 60% of the width at most, and clear of the side panels (the list and stats on the left, the legend and the details on the
+     right, about 22rem each with their margins). */
+  width: min(60vw, calc(100vw - 44rem));
   z-index: 30;
-  padding: 0.55rem 1.5rem 0.5rem;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  background: rgba(4, 6, 12, 0.88);
-  border-top: 1px solid var(--rim);
+  align-items: center;
+  gap: var(--tour-gap);
   color: var(--ink);
 }
 
+.tour-band {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--tour-band-h);
+  padding: 0.45rem 1.1rem 0.35rem;
+  display: flex;
+  flex-direction: column;
+  background: rgba(4, 6, 12, 0.9);
+  border: 1px solid var(--rim);
+  border-radius: 6px;
+}
+
 .tour-controls {
+  box-sizing: border-box;
+  height: var(--tour-controls-h);
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -65,24 +85,33 @@ html.touring .scene {
 
 .tour-progress {
   margin-left: 0.5rem;
-  margin-right: auto;
   font-size: 0.8rem;
   color: var(--ink-dim);
 }
 
-/* 1.25 rem light text on the near-black band: about 12:1 contrast. */
+/* Light text on the near-black band: about 12:1 contrast. Two lines at most (captions are cut into pieces that fit, script.ts). */
 .tour-caption {
-  margin: 0 auto;
-  max-width: 62rem;
+  flex: 1;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 1.25rem;
-  line-height: 1.4;
+  font-size: 1.15rem;
+  line-height: 1.35;
   text-align: center;
   color: #eef3fb;
 }
 
+.tour-status {
+  margin: 0;
+  font-size: 0.85rem;
+  text-align: center;
+  color: #ffd27a;
+}
+
 .tour-note {
-  margin-left: auto;
+  margin: 0.15rem 0 0;
   font-size: 0.72rem;
   text-align: center;
   color: var(--ink-dim);

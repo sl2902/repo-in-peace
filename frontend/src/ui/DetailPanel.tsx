@@ -10,6 +10,7 @@ import { registerPanel, setDetailCloser, setPanelOpen, settle } from '../store/p
 import { clearSelection, select, useSelection } from '../store/selection-store';
 import { PrAction, type PrContext } from './PrAction';
 import { useScrollFade } from './useScrollFade';
+import { isDetailHidden, useDetailHidden } from '../tour/legend-highlight';
 
 /** How many characters of a path the heading keeps (the file name always whole). */
 const PATH_CHARS = 44;
@@ -31,6 +32,7 @@ export function DetailPanel({ model, pr }: { model: SceneModel; pr: PrContext })
   // over an open legend or stats panel until the next frame, or for a whole flight (found by the panel test that looks at once).
   const [placedFor, setPlacedFor] = useState<string | null>(null);
   const panel = useRef<HTMLElement>(null);
+  const hiddenByTour = useDetailHidden();
 
   // The detail panel takes part in the panel rule: open while a grave is selected; when it settles on its side it closes the panels it
   // overlaps, and a panel opened later that overlaps it closes it (clears the selection). It never reopens what it closed.
@@ -80,7 +82,7 @@ export function DetailPanel({ model, pr }: { model: SceneModel; pr: PrContext })
     const frame = requestAnimationFrame(() => {
       const box = screenBoxOf(path);
       const rect = panel.current?.getBoundingClientRect();
-      if (!box || !rect || isFlying()) return;
+      if (!box || !rect || isFlying() || isDetailHidden()) return;
       nudge(nudgeNeeded(box, { x0: rect.left, x1: rect.right, y0: rect.top, y1: rect.bottom }), path);
     });
     return () => cancelAnimationFrame(frame);
@@ -108,7 +110,7 @@ export function DetailPanel({ model, pr }: { model: SceneModel; pr: PrContext })
   const meta = model.graveyard.meta;
   const content = item.kind === 'file' ? <StoneDetail file={model.stones[item.index]!.file} meta={meta} pr={pr} model={model} /> : <GhostDetail ghost={model.ghosts[item.index]!.ghost} meta={meta} pr={pr} />;
   return (
-    <aside ref={panel} className={`detail detail-${side} scroll-fade`} aria-label="Selected grave" style={placedFor === path ? undefined : { visibility: 'hidden' }}>
+    <aside ref={panel} className={`detail detail-${side} scroll-fade`} aria-label="Selected grave" style={placedFor === path && !hiddenByTour ? undefined : { visibility: 'hidden' }}>
       <button type="button" className="detail-close" aria-label="Close" title="Close (Esc)" onClick={() => clearSelection()}>
         ×
       </button>

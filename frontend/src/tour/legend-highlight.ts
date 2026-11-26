@@ -16,3 +16,21 @@ const subscribe = (l: () => void): (() => void) => {
   return () => listeners.delete(l);
 };
 export const useLegendHighlight = (): LegendId | null => useSyncExternalStore(subscribe, getLegendHighlight, getLegendHighlight);
+
+/**
+ * While the tour selects the stones one by one (the pink ring), their detail panel is kept hidden, so the legend beside it stays open
+ * with its entry marked. Hidden, the panel neither closes other panels nor moves the camera.
+ */
+let detailHidden = false;
+const detailListeners = new Set<() => void>();
+export const isDetailHidden = (): boolean => detailHidden;
+export function setDetailHidden(hidden: boolean): void {
+  if (detailHidden === hidden) return;
+  detailHidden = hidden;
+  for (const l of [...detailListeners]) l();
+}
+const subscribeDetail = (l: () => void): (() => void) => {
+  detailListeners.add(l);
+  return () => detailListeners.delete(l);
+};
+export const useDetailHidden = (): boolean => useSyncExternalStore(subscribeDetail, isDetailHidden, isDetailHidden);

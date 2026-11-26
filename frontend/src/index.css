@@ -842,6 +842,15 @@ body,
   color: var(--ink);
 }
 
+.detail-pr-slot {
+  margin: 0.3rem 0 0;
+  padding: 0.2rem 0.5rem;
+  border: 1px dashed var(--rim);
+  border-radius: 3px;
+  color: var(--ink-dim);
+  font-size: 0.85em;
+}
+
 .detail-pr {
   margin: 0;
 }

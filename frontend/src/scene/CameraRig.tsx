@@ -248,6 +248,9 @@ export function CameraRig({ model }: { model: SceneModel }) {
           return { x0, x1, y0, y1 };
         },
         isFlying: () => flight.current.phase === 'flying',
+        stop: () => {
+          flight.current = cancelFlight();
+        },
         poseFor: (path: string) => clearFlyPose(model, path, limits, occluders)?.pose,
         resultPoseFor: (path: string) => {
           const o = currentOverrides(model).find((x) => x.path === path);

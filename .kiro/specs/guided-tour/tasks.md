@@ -27,6 +27,18 @@ Each task: commit, tick, a short report of what was verified. The human runs the
 - [x] 6. The end card: "Repo In Peace", "Repo In Peace found its own dead code. Try it on yours.", the npx command, the live URL, the GitHub link, "Built with Kiro for Kiroween 2026"; Enter the graveyard and Replay tour.
 - [ ] 6a. **Checkpoint (yours):** watch the whole tour locally in preview mode (`cd frontend && npm run dev`, http://localhost:5173/, Take the tour), with sound on and the opening move playing; say what to change before the browser checks.
 
+## Part 3b: revisions after the first watch (requirements section 9)
+
+- [x] R1. Per-step `instructions` in `narration.json`, used and hashed by the narration script (P4 covers a changed instruction).
+- [x] R2. The new cracked line; "counted in days" moved to idea.
+- [x] R3. The explore step: stats, list, search ("sky" → `sky-director.ts`), hover (`sky-director.test.ts`), collapse.
+- [x] R4. The stones as four steps, each stone selected with its legend entry, the detail panel hidden meanwhile.
+- [x] R5. Preview status line and PR link slot; with `?tour=real`, the link held 2.5 s.
+- [x] R6. The narrower raised band with the controls below, rolling captions (`tour/captions.ts`), and `e2e/tour-layout.spec.ts`.
+- [x] R7. Pause stops the camera.
+- [ ] R8. **Yours:** regenerate the narration (dry run, the voice comparison on `intro`, then all), until `npx vitest run src/tour` passes (the committed clips match the narration, and the planned total is 1:50 to 2:30); then commit `public/tour/`.
+- [ ] 6b. **Checkpoint (yours):** watch the revised tour again.
+
 ## Part 4: checks and docs
 
 - [ ] 7. **Browser checks** (`e2e/tour.spec.ts`, fake 1 s clips): end to end to the end card with captions equal to the source; no `POST /api/pr` in preview, "PR preview" on the stake; Exit and Esc stop it cleanly; a drag pauses and Resume continues; reduced motion completes; with `make-brand.mjs` showing an open pull request, the Bury step still starts on a standing stone and ends on the mound, and after Exit the open pull request shows again.

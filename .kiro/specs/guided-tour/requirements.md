@@ -20,7 +20,7 @@ The landing page's **Take the tour** starts a narrated tour that drives the app 
 3. Any camera input from the user (drag, scroll, a flying key) SHALL pause the tour and show **Resume tour**. Resume continues the current step from its start.
 
 ## 3. The steps
-The tour runs in one graveyard, `demo.repoinpeace` (Repo In Peace itself, at snapshot `356ede6`); oikos_ledger and spatialql stay on the boot screen. Seven steps, each with its narration in `frontend/src/tour/narration.json`:
+The tour runs in one graveyard, `demo.repoinpeace` (Repo In Peace itself, at snapshot `356ede6`); oikos_ledger and spatialql stay on the boot screen. Seven steps (eleven after the revisions, section 9), each with its narration in `frontend/src/tour/narration.json`:
 1. **intro:** landing → boot screen typing → repo-in-peace chosen → digging screen → the opening camera rise, with the witch crossing the moon.
 2. **idea:** a slow pan across the graveyard.
 3. **stones:** fly to a clean stone (`frontend/src/ui/Landing.tsx`, fresh), a mossy one (`frontend/src/model/witch.ts`, stale), a leaning overgrown one (`frontend/src/model/layout.ts`, ancient), then a candle (`frontend/src/App.tsx`, hot: 17 commits in 30 days), each with its legend entry highlighted.
@@ -59,6 +59,15 @@ The tour SHALL never visit, select or act on `analyser/src/bin.ts` (a known Knip
 2. The script's regeneration logic, with a fake API client: unchanged steps are never sent; a changed step regenerates exactly that file; `--dry-run` sends nothing.
 3. Browser checks with short fake audio clips: the whole tour runs to the end card; in preview mode no request reaches `POST /api/pr`; Exit and Esc stop it cleanly; a camera drag pauses it; captions match the source; under reduced motion it completes.
 4. Screenshots of steps 3, 5, 6, 7 and the end card.
+
+## 9. Revisions after the first watch
+1. **Delivery:** each step MAY carry its own voice `instructions` in the narration source (hashed with the rest, so only changed steps regenerate): intro hushed and eerie; idea warm and curious; the stones a playful guide; cracked grave and a little ominous; bury dry humour; resurrect building to a thrill; end warm and inviting. Every line stays clear.
+2. **Cracked line:** "A cracked stone with RIP carved on it is dead code: no other file in the project uses it."
+3. **Explore step** (after cracked, about 12 to 15 s): the stats panel, then the list (sorted by decay), then a search typed letter by letter whose result is picked, then a stone's hover line; the panels collapse after.
+4. **Stones in sync:** four steps (`stones-fresh`, `stones-stale`, `stones-ancient`, `stones-hot`), one clip each, so each flight starts with its sentence; each stone is selected (the ring) with its legend entry marked, its detail panel hidden so the legend stays open. The "counted in days" sentence moves to the end of idea.
+5. **Preview Bury and Resurrect:** a status line under the caption says "Preview: no pull request opened", and the panel shows a slot where the pull request's link would be. The stake keeps "PR preview" (a 31-character line does not fit the plaque). With `?tour=real`, the real link shows in the panel for at least 2.5 s before the tour moves on.
+6. **Captions and controls:** the band is at most 60% of the width (less on small screens, to clear the side panels), centred and raised off the bottom edge, with the tour's controls centred directly below it. Captions roll: whole sentences, at most two lines at a time, timed by the clip's position. A browser check at 1280 × 720 and 1920 × 1080 asserts that the band covers no button and no open panel, that every caption piece fits, and that the scene stops above it.
+7. **Pause** also stops the camera (a pan or flight stops where it is); Exit leaves the camera where it is.
 
 ## Out of scope
 - Narration in other languages; a tour of a file opened from disk; live text to speech.

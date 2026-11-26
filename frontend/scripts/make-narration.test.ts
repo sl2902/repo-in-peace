@@ -79,7 +79,7 @@ describe('P4: only what changed is sent', () => {
 
   it('unchanged steps are never sent; changing any step regenerates exactly that one', async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 0, max: STEPS.length - 1 }), fc.constantFrom('text', 'voice'), async (i, what) => {
+      fc.asyncProperty(fc.integer({ min: 0, max: STEPS.length - 1 }), fc.constantFrom('text', 'voice', 'instructions'), async (i, what) => {
         const t = setUp();
         await makeNarration(STEPS, t.client, opts(), t.io);
         const before = t.manifest();
@@ -87,10 +87,11 @@ describe('P4: only what changed is sent', () => {
         expect((await makeNarration(STEPS, t.client, opts(), t.io)).generated).toEqual([]);
         expect(t.sent).toEqual([]);
 
-        const changed = STEPS.map((x, j) => (j !== i ? x : what === 'text' ? { ...x, text: `${x.text} Again.` } : { ...x, voice: 'ash' }));
+        const changed = STEPS.map((x, j) => (j !== i ? x : what === 'text' ? { ...x, text: `${x.text} Again.` } : what === 'voice' ? { ...x, voice: 'ash' } : { ...x, instructions: 'Whispered.' }));
         const s = await makeNarration(changed, t.client, opts(), t.io);
         expect(s.generated).toEqual([STEPS[i]!.id]);
         expect(t.sent.map((r) => r.input)).toEqual([changed[i]!.text]);
+        if (what === 'instructions') expect(t.sent[0]!.instructions).toBe('Whispered.');
         const after = t.manifest();
         for (const x of STEPS) if (x.id !== STEPS[i]!.id) expect(after.steps[x.id]).toEqual(before.steps[x.id]);
         expect(after.steps[STEPS[i]!.id]!.hash).toBe(stepHash(changed[i]!));

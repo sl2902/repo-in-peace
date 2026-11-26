@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Graveyard } from '@shared/graveyard-schema';
+import { SPEED, VOICE, stepHash } from '../../scripts/make-narration';
 import {
   NARRATION,
   NEVER_VISITED,
@@ -10,7 +11,10 @@ import {
   STEPS,
   TOUR_GRAVES,
   TOUR_GRAVEYARD,
+  CHUNK_MAX,
+  captionChunks,
   captionOf,
+  chunkAt,
   gravesOf,
   plannedSeconds,
   startTour,
@@ -26,7 +30,14 @@ const graveyard = JSON.parse(readFileSync(new URL(`../../public/graveyards/${TOU
 const estimated = (): Manifest => ({
   steps: Object.fromEntries(NARRATION.map((n) => [n.id, { file: `${n.id}.mp3`, seconds: n.text.split(/\s+/).length / 2.5, hash: '' }])),
 });
-const manifest = (): Manifest => (existsSync(MANIFEST_URL) ? (JSON.parse(readFileSync(MANIFEST_URL, 'utf8')) as Manifest) : estimated());
+const committed = (): (Manifest & { speed?: number }) | null => (existsSync(MANIFEST_URL) ? (JSON.parse(readFileSync(MANIFEST_URL, 'utf8')) as Manifest) : null);
+/** The steps whose committed clip is missing, or was made from other words or settings (the script's own hash). */
+const staleClips = (): string[] => {
+  const m = committed();
+  return NARRATION.filter((n) => m?.steps[n.id]?.hash !== stepHash(n, n.voice ?? VOICE, m?.speed ?? SPEED)).map((n) => n.id);
+};
+/** The committed clips' lengths while they match the narration; until the narration is generated again, the estimate. */
+const manifest = (): Manifest => (staleClips().length === 0 ? committed()! : estimated());
 
 describe('P1: the steps', () => {
   it('run in the narration\'s order, each with words, and with a clip in the manifest', () => {
@@ -52,7 +63,11 @@ describe('P1: the steps', () => {
   it('say what the data says: the thresholds of the "counted in days" line, and FSN in 1993', () => {
     expect(graveyard.meta.thresholds).toMatchObject({ staleAfterDays: 1, ancientAfterDays: 3 });
     expect(captionOf('intro')).toContain('1993');
-    expect(captionOf('stones')).toContain('counted in days');
+    expect(captionOf('idea')).toContain('counted in days');
+  });
+
+  it('have their committed clips made from the narration as it is now (else: npm run narration)', () => {
+    expect(staleClips()).toEqual([]);
   });
 });
 
@@ -86,9 +101,29 @@ describe('P2: the state machine', () => {
 });
 
 describe('P3: the planned length', () => {
-  it('is 1:50 to 2:30 (the committed manifest once generated; until then, the text at 150 words a minute)', () => {
+  it('is 1:50 to 2:30 (the committed clips while they match the narration; else the text at 150 words a minute)', () => {
     const total = plannedSeconds(manifest());
     expect(total).toBeGreaterThanOrEqual(PLANNED_MIN_S);
     expect(total).toBeLessThanOrEqual(PLANNED_MAX_S);
+  });
+});
+
+describe('rolling captions', () => {
+  it('cut every caption into whole sentences that fit two lines, and give it back when joined', () => {
+    for (const n of NARRATION) {
+      const chunks = captionChunks(captionOf(n.id));
+      expect(chunks.join(' '), n.id).toBe(captionOf(n.id));
+      for (const c of chunks) expect(c.length, `${n.id}: ${c}`).toBeLessThanOrEqual(CHUNK_MAX);
+    }
+  });
+  it('show the pieces in order as the clip plays', () => {
+    fc.assert(
+      fc.property(fc.array(fc.string({ minLength: 1, maxLength: 40 }), { minLength: 1, maxLength: 6 }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (chunks, a, b) => {
+        const [lo, hi] = a <= b ? [a, b] : [b, a];
+        expect(chunkAt(chunks, 0)).toBe(0);
+        expect(chunkAt(chunks, lo)).toBeLessThanOrEqual(chunkAt(chunks, hi));
+        expect(chunkAt(chunks, 1)).toBe(chunks.length - 1);
+      }),
+    );
   });
 });

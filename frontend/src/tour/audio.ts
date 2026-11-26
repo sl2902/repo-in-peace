@@ -43,6 +43,12 @@ export function clipEnded(fallbackS: number): Promise<void> {
   });
 }
 
+/** How far the loaded clip has played, 0 to 1, or null when it is not this clip or its length is unknown. */
+export function clipFraction(id: string): number | null {
+  if (currentId !== id || element === null || !Number.isFinite(element.duration) || element.duration <= 0) return null;
+  return element.ended ? 1 : element.currentTime / element.duration;
+}
+
 export function stopClip(): void {
   if (element === null) return;
   element.pause();

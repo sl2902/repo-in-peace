@@ -27,6 +27,8 @@ export interface SceneRegistration {
   isFlying: () => boolean;
   /** The result shot's pose for a grave with a Bury or Resurrect (model/clear-view.ts, `clearResultPose`). */
   resultPoseFor?: (path: string) => CameraPose | undefined;
+  /** Ends any flight where the camera is (the tour's Pause). */
+  stop?: () => void;
   /** Puts the camera at this pose at once (a cut, under reduced motion). */
   jump?: (to: CameraPose) => void;
   /** Moves the picture sideways by this many pixels (positive to the right) with a short flight, measured at this item's depth. */
@@ -107,6 +109,11 @@ export function panTo(to: (start: CameraPose) => CameraPose, seconds: number, cu
   if (cut && registered.jump) registered.jump(pose);
   else registered.fly(pose, seconds * 1000);
   return true;
+}
+
+/** Stops the camera where it is: the tour's Pause ends its pan or flight. */
+export function stopCamera(): void {
+  registered?.stop?.();
 }
 
 /** The tour's way back to the overview: `resetView`, or a cut under reduced motion. */

@@ -1,34 +1,61 @@
 {
-  "_about": "The guided tour's narration (guided-tour spec): one entry per step, read by scripts/make-narration.mjs (the audio) and by the tour (the captions). `text` is what is spoken; `caption` (when given) is what is shown, where the spoken text spells something out for the voice. `voice` overrides the script's voice for one step. Changing an entry regenerates only that step's audio.",
+  "_about": "The guided tour's narration (guided-tour spec): one entry per step, read by scripts/make-narration.ts (the audio) and by the tour (the captions). `text` is what is spoken; `caption` (when given) is what is shown, where the spoken text spells something out for the voice. `voice` overrides the script's voice for one step, and `instructions` its delivery. Changing an entry regenerates only that step's audio.",
   "steps": [
     {
       "id": "intro",
+      "instructions": "A storyteller telling a ghost story around a campfire. Hushed and eerie, slow, like the very start of a ghost story. Always clear and easy to understand.",
       "text": "In 1993, a 3D file browser called F S N let you fly over your files instead of reading a list. It died with the workstations it ran on. This is its resurrection, for the dead code in your repo.",
       "caption": "In 1993, a 3D file browser called FSN let you fly over your files instead of reading a list. It died with the workstations it ran on. This is its resurrection, for the dead code in your repo."
     },
     {
       "id": "idea",
-      "text": "Every codebase collects dead files. Tools can find them, but the result is a long list nobody reads. Repo In Peace turns a repo into a graveyard instead. Each folder is a plot, and each file is a tombstone, taller when the file is longer. This graveyard is Repo In Peace itself."
+      "instructions": "A storyteller telling a ghost story around a campfire. Warm and curious, drawing the listener in. Always clear and easy to understand.",
+      "text": "Every codebase collects dead files. Tools can find them, but the result is a long list nobody reads. Repo In Peace turns a repo into a graveyard instead. Each folder is a plot, and each file is a tombstone, taller when the file is longer. This graveyard is Repo In Peace itself. It's only a week old, so its ages are counted in days, not months."
     },
     {
-      "id": "stones",
-      "text": "This project is only a week old, so here the ages are counted in days, not months. Fresh files are clean, like the landing page. Stale ones grow moss, like the witch. Ancient ones lean and get overgrown, like the layout code. And a lit candle means a file is busy: the app itself changed seventeen times this month."
+      "id": "stones-fresh",
+      "instructions": "A storyteller telling a ghost story around a campfire. A playful tour guide pointing things out. Always clear and easy to understand.",
+      "text": "Fresh files are clean and upright, like the landing page."
+    },
+    {
+      "id": "stones-stale",
+      "instructions": "A storyteller telling a ghost story around a campfire. A playful tour guide pointing things out. Always clear and easy to understand.",
+      "text": "Stale ones grow moss, like the witch."
+    },
+    {
+      "id": "stones-ancient",
+      "instructions": "A storyteller telling a ghost story around a campfire. A playful tour guide pointing things out. Always clear and easy to understand.",
+      "text": "Ancient ones lean and get overgrown, like the layout code."
+    },
+    {
+      "id": "stones-hot",
+      "instructions": "A storyteller telling a ghost story around a campfire. A playful tour guide pointing things out, a little impressed. Always clear and easy to understand.",
+      "text": "And a lit candle means a file is busy: the app itself changed seventeen times this month."
     },
     {
       "id": "cracked",
-      "text": "Red cracks and R I P mean nothing in the project imports the file at all. Click a grave to see its facts: when it last changed, who imports it, and a short eulogy. This is the script that drew the logo you just saw.",
-      "caption": "Red cracks and RIP mean nothing in the project imports the file at all. Click a grave to see its facts: when it last changed, who imports it, and a short eulogy. This is the script that drew the logo you just saw."
+      "instructions": "A storyteller telling a ghost story around a campfire. Grave and a little ominous. Always clear and easy to understand.",
+      "text": "A cracked stone with R I P carved on it is dead code: no other file in the project uses it. Click a grave to see its facts: when it last changed, who imports it, and a short eulogy. This is the script that drew the logo you just saw.",
+      "caption": "A cracked stone with RIP carved on it is dead code: no other file in the project uses it. Click a grave to see its facts: when it last changed, who imports it, and a short eulogy. This is the script that drew the logo you just saw."
+    },
+    {
+      "id": "explore",
+      "instructions": "A storyteller telling a ghost story around a campfire. A brisk, friendly guide showing the tools. Always clear and easy to understand.",
+      "text": "The stats panel counts every grave. The list sorts the most decayed first, search finds any file by name, and hovering a stone gives you its story in one line."
     },
     {
       "id": "bury",
+      "instructions": "A storyteller telling a ghost story around a campfire. Dry humour, with a soft chuckle as the gravedigger works. Always clear and easy to understand.",
       "text": "When you're sure, press Bury. The gravedigger gets to work while a real pull request opens, removing exactly that one file. Nothing is merged until a person approves it."
     },
     {
       "id": "resurrect",
+      "instructions": "A storyteller telling a ghost story around a campfire. Building to a thrill as the ghost rises. Always clear and easy to understand.",
       "text": "Deleted files float as ghosts. This one used to load the graveyards. Resurrect restores a file exactly as it was, in a new pull request, and the ghost finally moves on."
     },
     {
       "id": "end",
+      "instructions": "A storyteller telling a ghost story around a campfire. Warm and inviting. Always clear and easy to understand.",
       "text": "Repo In Peace found its own dead code. It's for maintainers and teams who want to find dead code and actually clear it. Try it on your own repo with one command, then open the result here. Let your dead code rest."
     }
   ]

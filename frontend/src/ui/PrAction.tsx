@@ -85,6 +85,12 @@ export function PrAction({ kind, path, action, question, pr }: { kind: GraveKind
           )}
           {record.fake && !record.preview && <span className="detail-note"> (fake, local development)</span>}
         </p>
+        {/* The tour's preview: where the pull request's link would be. */}
+        {record.preview && (
+          <p className="detail-pr-slot" aria-hidden="true">
+            PR link: github.com/…/pull/…
+          </p>
+        )}
       </div>,
       `${label}.`,
     );

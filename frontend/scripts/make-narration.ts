@@ -16,7 +16,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { loadEnv } from 'vite';
 
 // ---- Settings (changing one regenerates the steps it affects; SPEED is the default until `--speed` saves another in the manifest) ----
 export const MODEL = 'gpt-4o-mini-tts';
@@ -33,6 +32,8 @@ export interface NarrationStep {
   text: string;
   caption?: string;
   voice?: string;
+  /** This step's delivery, instead of INSTRUCTIONS. */
+  instructions?: string;
 }
 export interface Manifest {
   /** The speed of the clips, when `--speed` set one; later runs use it unless given another. */
@@ -72,10 +73,10 @@ export interface Summary {
 const voiceOf = (step: NarrationStep, options: Pick<Options, 'voice'>): string => options.voice ?? step.voice ?? VOICE;
 
 export function requestOf(step: NarrationStep, voice: string, speed: number = SPEED): SpeechRequest {
-  return { model: MODEL, voice, input: step.text, speed, instructions: INSTRUCTIONS, response_format: FORMAT };
+  return { model: MODEL, voice, input: step.text, speed, instructions: step.instructions ?? INSTRUCTIONS, response_format: FORMAT };
 }
 
-/** What a clip depends on: its words and every voice setting. */
+/** What a clip depends on: its words and every voice setting (its own instructions, when it has them). */
 export function stepHash(step: NarrationStep, voice: string = step.voice ?? VOICE, speed: number = SPEED): string {
   const r = requestOf(step, voice, speed);
   const key = { text: r.input, voice: r.voice, model: r.model, speed: r.speed, instructions: r.instructions, format: r.response_format };
@@ -247,6 +248,7 @@ async function main(argv: readonly string[]): Promise<number> {
     return 1;
   }
   const narration = JSON.parse(readFileSync(new URL('../src/tour/narration.json', import.meta.url), 'utf8')) as { steps: NarrationStep[] };
+  const { loadEnv } = await import('vite'); // here, so the tests that import this file don't load Vite
   const key = process.env['OPENAI_API_KEY'] ?? loadEnv('development', process.cwd(), '')['OPENAI_API_KEY'];
   const client = key ? openAiClient(key) : null;
   const io: Io = {

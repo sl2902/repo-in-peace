@@ -1,19 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FlowState } from '../model/app-flow';
 import { OPENING_DURATION_MS } from '../model/framing';
 import { RISE_END_S } from '../model/pr-scene';
-import { goTo, overview, panTo, showResult } from '../scene/api';
+import { goTo, overview, panTo, screenBoxOf, showResult, stopCamera } from '../scene/api';
 import { lastCameraInputAt } from '../scene/camera-input';
 import { prSceneDebug } from '../scene/pr-overrides';
 import { prefersReducedMotion } from '../scene/reduced-motion';
 import { resetPanels, setPanelOpen } from '../store/panels-store';
 import { FOUND_OPENED_AT, dropPr, getPrSession, graveKey, recordPr, restorePrs, setPrRequest, stashPrs, type PrRecord } from '../store/pr-store';
 import { clearSelection, select } from '../store/selection-store';
+import { clearHover, setHover, setPointer } from '../store/hover-store';
 import { getSound, subscribeSound } from '../store/sound-store';
-import { clipEnded, isClipPlaying, setClipMuted, startClip, stopClip } from './audio';
+import { clipEnded, clipFraction, isClipPlaying, setClipMuted, startClip, stopClip } from './audio';
 import { EndCard } from './EndCard';
-import { setLegendHighlight } from './legend-highlight';
-import { BREATH_S, GRAVES, STEPS, TOUR_GRAVES, TOUR_GRAVEYARD, actionSeconds, captionOf, kindOf, panPose, startTour, tour, type Action, type Manifest, type TourEvent, type TourState } from './script';
+import { setDetailHidden, setLegendHighlight } from './legend-highlight';
+import { BREATH_S, GRAVES, SEARCH_LETTER_S, STEPS, TOUR_GRAVES, TOUR_GRAVEYARD, actionSeconds, captionChunks, captionOf, chunkAt, kindOf, panPose, startTour, tour, type Action, type Manifest, type TourEvent, type TourState } from './script';
 import './tour.css';
 
 export type TourMode = 'preview' | 'real';
@@ -70,6 +71,9 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   const manifest = useRef<Manifest | null>(null);
   const made = useRef(new Map<string, PrRecord>()); // the Bury and Resurrect this tour made (real or preview), for Back and Next
   const [endCard, setEndCard] = useState(false);
+  /** A line under the caption: "Preview: no pull request opened" once a preview Bury or Resurrect is recorded. */
+  const [status, setStatus] = useState<string | null>(null);
+  const stepStartedAt = useRef(performance.now());
 
   const send = (event: TourEvent): void =>
     setState((prev) => {
@@ -141,7 +145,10 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   useEffect(
     () => () => {
       stopClip();
+      stopCamera(); // the camera stays where it is
       setLegendHighlight(null);
+      setDetailHidden(false);
+      clearHover();
       restorePrs();
       clearSelection();
       resetPanels();
@@ -151,9 +158,13 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
 
   useEffect(() => {
     if (phase === 'exited') onExit();
-    if (phase === 'paused') stopClip();
+    if (phase === 'paused') {
+      stopClip();
+      stopCamera(); // the pan or flight stops where it is
+    }
     if (phase === 'ended') {
       setLegendHighlight(null);
+      setDetailHidden(false);
       restorePrs();
     }
   }, [phase, onExit]);
@@ -175,8 +186,14 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
       if (!(await hold(0, alive))) return false;
       stashPrs(TOUR_GRAVES);
       setEndCard(false);
+      setStatus(null);
       setLegendHighlight(null);
-      if (how !== 'stepDone') setUp(stepIndex, how === 'start');
+      clearHover();
+      // Every step selects what it shows; the stones steps keep their detail panel hidden, so the legend stays beside the ring.
+      setDetailHidden(step.actions.some((a) => a.kind === 'select' && a.panel === false));
+      if (how !== 'start') clearSelection();
+      if (how !== 'stepDone') setUp(stepIndex);
+      stepStartedAt.current = performance.now();
       // The clip: the first one was started by the click; a step that is set up again plays its clip from the start.
       if (!(how === 'start' && isClipPlaying(step.id))) startClip(step.id);
       const clipS = manifest.current?.steps[step.id]?.seconds;
@@ -197,18 +214,12 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   }, [stepIndex, phase, state.run]);
 
   /** Puts the scene in the state a step starts from (Back, Next, Resume): its selection, and the tour's pull requests so far. */
-  function setUp(index: number, first: boolean): void {
+  function setUp(index: number): void {
     const at = (id: string): number => STEPS.findIndex((s) => s.id === id);
-    const buried = index > at('bury');
-    const risen = index > at('resurrect');
-    restoreMade(GRAVES.bury, buried);
-    restoreMade(GRAVES.ghost, risen);
-    if (index === at('bury')) select({ kind: 'file', path: GRAVES.bury });
-    else if (!first) clearSelection();
-    if (navRef.current.screen === 'scene') {
-      if (index === at('idea')) overview(true);
-      if (index === at('bury')) goTo(GRAVES.bury, true);
-    }
+    restoreMade(GRAVES.bury, index > at('bury'));
+    restoreMade(GRAVES.ghost, index > at('resurrect'));
+    resetPanels();
+    if (navRef.current.screen === 'scene' && index === at('idea')) overview(true);
   }
   /** A grave's Bury or Resurrect as it is before (`done` false) or after (`done` true) the tour's step, shown at its end. */
   function restoreMade(path: string, done: boolean): void {
@@ -260,6 +271,24 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
       case 'select':
         select({ kind: kindOf(action.path), path: action.path });
         return alive();
+      case 'panel':
+        setPanelOpen(action.id, true);
+        return alive();
+      case 'search':
+        return search(action.query, action.path, alive);
+      case 'hover': {
+        // The hover label, as if the pointer rested on the stone's top.
+        const box = screenBoxOf(action.path);
+        if (box !== null) setPointer((box.x0 + box.x1) / 2, box.y0 + (box.y1 - box.y0) * 0.3);
+        setHover({ kind: kindOf(action.path), path: action.path });
+        return alive();
+      }
+      case 'collapse':
+        clearHover();
+        clearSelection();
+        setLegendHighlight(null);
+        resetPanels();
+        return alive();
       case 'bury':
       case 'resurrect':
         return act(action.kind, action.path, alive);
@@ -276,6 +305,27 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
       case 'hold':
         return hold(action.seconds, alive);
     }
+  }
+
+  /** Types the query into the search box a letter at a time, then picks the result for `path`, as a visitor would. */
+  async function search(query: string, path: string, alive: () => boolean): Promise<boolean> {
+    const input = document.querySelector<HTMLInputElement>('input[aria-label="Search graves by file name or path"]');
+    if (input === null) return hold(actionSeconds({ kind: 'search', query, path }), alive);
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    input.focus();
+    for (let i = 1; i <= query.length; i++) {
+      setValue.call(input, query.slice(0, i)); // React's own setter, so its onChange sees the letters
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (!(await hold(SEARCH_LETTER_S, alive))) return false;
+    }
+    if (!(await hold(0.8, alive))) return false;
+    const option = document.getElementById(`search-${kindOf(path)}-${encodeURIComponent(path)}`);
+    if (option !== null) option.click();
+    else {
+      input.blur();
+      goTo(path, prefersReducedMotion());
+    }
+    return hold(1, alive);
   }
 
   /** Bury or Resurrect: a preview by default (no request leaves the page), or through the panel's own buttons with `?tour=real`. */
@@ -300,29 +350,54 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
       setPrRequest(kind, path, { state: 'opening', startedAt: requestedAt });
       if (!(await hold(0.7, alive))) return false;
       recordPr(kind, path, { action, number: 0, url: null, existing: false, fake: true, openedAt: performance.now(), requestedAt, preview: true });
+      setStatus('Preview: no pull request opened');
     }
     if (!alive()) return false;
     const record = getPrSession().prs.get(key);
     if (record === undefined) return true;
     made.current.set(path, record);
+    // With a real pull request, its link shows in the panel for a moment before the tour moves on.
+    const linkShownUntil = performance.now() + (mode === 'real' ? 2500 : 0);
     // Until the stake stands on its mound, or the new stone and its stake have formed.
     const done = (): boolean => {
       const f = prSceneDebug.frames.get(path);
       return f !== undefined && (f.kind === 'buried' ? f.stake >= 1 : f.solid >= 1);
     };
-    return waitFor(done, alive, (action === 'bury' ? actionSeconds({ kind: 'bury', path }) : RISE_END_S) + 8);
+    if (!(await waitFor(done, alive, (action === 'bury' ? actionSeconds({ kind: 'bury', path }) : RISE_END_S) + 8))) return false;
+    return hold(Math.max(0, (linkShownUntil - performance.now()) / 1000), alive);
   }
 
   const { t } = state;
   const ended = t.phase === 'ended';
+  const id = STEPS[t.step]!.id;
+  const chunks = useMemo(() => captionChunks(captionOf(id)), [id]);
+  const [chunk, setChunk] = useState(0);
+  // The piece of the caption being spoken: from the clip's own position, or from the time since the step began (its length in the
+  // manifest) when the clip is not playing.
+  useEffect(() => {
+    setChunk(0);
+    if (phase !== 'playing') return;
+    const timer = window.setInterval(() => {
+      // No clip in the manifest yet: the words at 150 a minute.
+      const seconds = manifest.current?.steps[id]?.seconds ?? captionOf(id).split(/\s+/).length / 2.5;
+      const fraction = clipFraction(id) ?? (seconds ? (performance.now() - stepStartedAt.current) / 1000 / seconds : 0);
+      setChunk(chunkAt(chunks, Math.min(1, fraction)));
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [id, chunks, phase, state.run]);
+
   return (
     <>
       {endCard && <EndCard onEnter={() => send('exit')} onReplay={() => send('replay')} />}
       {!ended && (
         <div className="tour" role="region" aria-label="Guided tour">
-          <p className="tour-caption" aria-live="polite">
-            {captionOf(STEPS[t.step]!.id)}
-          </p>
+          <div className="tour-band">
+            <p className="tour-caption" aria-live="polite" data-step={id} data-chunk={chunk}>
+              {chunks[chunk]}
+            </p>
+            {status !== null && <p className="tour-status">{status}</p>}
+            <p className="tour-note">Narration: AI-generated voice (OpenAI)</p>
+          </div>
           <div className="tour-controls">
             {t.phase === 'paused' ? (
               <button type="button" className="tour-primary" onClick={() => send('resume')}>
@@ -347,7 +422,6 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
               {t.phase === 'paused' ? ' · paused' : ''}
               {mode === 'real' ? ' · real pull requests' : ''}
             </span>
-            <span className="tour-note">Narration: AI-generated voice (OpenAI)</span>
           </div>
         </div>
       )}

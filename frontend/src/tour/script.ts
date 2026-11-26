@@ -18,7 +18,15 @@ export type Action =
   | { kind: 'opening' }
   | { kind: 'pan'; seconds: number }
   | { kind: 'fly'; path: string; legend?: FactId }
-  | { kind: 'select'; path: string }
+  /** `panel: false`: the pink ring and the legend only, the detail panel hidden (the stones steps, so the legend stays open). */
+  | { kind: 'select'; path: string; panel?: false }
+  | { kind: 'panel'; id: 'stats' | 'list' }
+  /** Types `query` into the search box, then picks the result for `path` (which flies there and selects it). */
+  | { kind: 'search'; query: string; path: string }
+  /** The hover label for this stone, as if the pointer were on it. */
+  | { kind: 'hover'; path: string }
+  /** Every panel collapsed, the selection and the hover cleared. */
+  | { kind: 'collapse' }
   | { kind: 'bury'; path: string }
   | { kind: 'resurrect'; path: string }
   | { kind: 'result'; path: string }
@@ -39,30 +47,43 @@ export const GRAVES = {
   candle: 'frontend/src/App.tsx',
   bury: 'frontend/scripts/make-brand.mjs',
   ghost: 'frontend/src/ui/useGraveyardLoad.ts',
+  search: 'frontend/src/model/sky-director.ts',
+  hover: 'frontend/src/model/sky-director.test.ts',
 } as const;
+export const SEARCH_QUERY = 'sky';
 /** Every grave the tour flies to, selects or acts on: they start in their snapshot state (store/pr-store.ts `stashPrs`). */
 export const TOUR_GRAVES: readonly string[] = Object.values(GRAVES);
 /** Never visited: the npx entry, which Knip can't see and the data shows cracked (docs/backlog.md). */
 export const NEVER_VISITED: readonly string[] = ['analyser/src/bin.ts'];
 
+function stoneStep(id: string, path: string, legend: FactId, holdS: number): Step {
+  return { id, actions: [{ kind: 'fly', path, legend }, { kind: 'select', path, panel: false }, { kind: 'hold', seconds: holdS }] };
+}
+
 export const STEPS: readonly Step[] = [
   { id: 'intro', actions: [{ kind: 'boot' }, { kind: 'opening' }] },
   { id: 'idea', actions: [{ kind: 'pan', seconds: 12 }] },
+  // One clip per stone, so each flight starts with its sentence; each stone is selected (the ring) with its legend entry marked.
+  stoneStep('stones-fresh', GRAVES.clean, 'fresh', 3),
+  stoneStep('stones-stale', GRAVES.mossy, 'stale', 2.5),
+  stoneStep('stones-ancient', GRAVES.leaning, 'ancient', 3),
+  stoneStep('stones-hot', GRAVES.candle, 'hot', 3),
+  { id: 'cracked', actions: [{ kind: 'fly', path: GRAVES.bury, legend: 'unused' }, { kind: 'hold', seconds: 2 }, { kind: 'select', path: GRAVES.bury }, { kind: 'hold', seconds: 4 }] },
   {
-    id: 'stones',
+    id: 'explore',
     actions: [
-      { kind: 'fly', path: GRAVES.clean, legend: 'fresh' },
+      { kind: 'panel', id: 'stats' },
+      { kind: 'hold', seconds: 2.5 },
+      { kind: 'panel', id: 'list' },
       { kind: 'hold', seconds: 3 },
-      { kind: 'fly', path: GRAVES.mossy, legend: 'stale' },
+      { kind: 'search', query: SEARCH_QUERY, path: GRAVES.search },
+      { kind: 'hold', seconds: 1.5 },
+      { kind: 'hover', path: GRAVES.hover },
       { kind: 'hold', seconds: 3 },
-      { kind: 'fly', path: GRAVES.leaning, legend: 'ancient' },
-      { kind: 'hold', seconds: 3 },
-      { kind: 'fly', path: GRAVES.candle, legend: 'hot' },
-      { kind: 'hold', seconds: 3 },
+      { kind: 'collapse' },
     ],
   },
-  { id: 'cracked', actions: [{ kind: 'fly', path: GRAVES.bury, legend: 'unused' }, { kind: 'hold', seconds: 2 }, { kind: 'select', path: GRAVES.bury }, { kind: 'hold', seconds: 4 }] },
-  { id: 'bury', actions: [{ kind: 'bury', path: GRAVES.bury }, { kind: 'result', path: GRAVES.bury }, { kind: 'hold', seconds: 1.5 }] },
+  { id: 'bury', actions: [{ kind: 'fly', path: GRAVES.bury }, { kind: 'select', path: GRAVES.bury }, { kind: 'hold', seconds: 0.6 }, { kind: 'bury', path: GRAVES.bury }, { kind: 'result', path: GRAVES.bury }, { kind: 'hold', seconds: 1.5 }] },
   { id: 'resurrect', actions: [{ kind: 'fly', path: GRAVES.ghost, legend: 'ghost' }, { kind: 'select', path: GRAVES.ghost }, { kind: 'hold', seconds: 1.5 }, { kind: 'resurrect', path: GRAVES.ghost }, { kind: 'result', path: GRAVES.ghost }, { kind: 'hold', seconds: 1.5 }] },
   { id: 'end', actions: [{ kind: 'overview' }, { kind: 'endCard' }] },
 ];
@@ -95,12 +116,15 @@ export interface NarrationStep {
   text: string;
   caption?: string;
   voice?: string;
+  instructions?: string;
 }
 export const NARRATION: readonly NarrationStep[] = (narration as { steps: NarrationStep[] }).steps;
 export const captionOf = (id: string): string => {
   const n = NARRATION.find((s) => s.id === id);
   return n?.caption ?? n?.text ?? '';
 };
+
+export { CHUNK_MAX, captionChunks, chunkAt } from './captions';
 
 export interface Manifest {
   steps: Record<string, { file: string; seconds: number; hash: string }>;
@@ -109,6 +133,9 @@ export interface Manifest {
 // ---- Timing ----
 
 const FLIGHT_S = 1;
+/** Typing the search query, a letter at a time, and a beat on the results before one is picked. */
+export const SEARCH_LETTER_S = 0.18;
+export const SEARCH_TYPING_S = SEARCH_QUERY.length * SEARCH_LETTER_S + 0.8;
 /** After both the narration and the actions: a breath before the next step. */
 export const BREATH_S = 0.6;
 /** The boot screen's typing, at its own pace, with the demo list: about 2.5 s; then the digging screen's beat. */
@@ -130,7 +157,12 @@ export function actionSeconds(a: Action): number {
     case 'result':
     case 'overview':
       return FLIGHT_S;
+    case 'search':
+      return SEARCH_TYPING_S + FLIGHT_S;
     case 'select':
+    case 'panel':
+    case 'hover':
+    case 'collapse':
     case 'endCard':
       return 0;
     case 'bury':
