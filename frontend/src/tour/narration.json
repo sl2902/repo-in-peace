@@ -30,7 +30,8 @@
     {
       "id": "stones-hot",
       "instructions": "A storyteller telling a ghost story around a campfire. A playful tour guide pointing things out, a little impressed. Always clear and easy to understand.",
-      "text": "And a lit candle means a file is busy: the app itself changed seventeen times this month."
+      "text": "And a lit candle means a file is busy: App dot T S X, the app's main file, was changed in seventeen commits this month.",
+      "caption": "And a lit candle means a file is busy: App.tsx, the app's main file, was changed in seventeen commits this month."
     },
     {
       "id": "cracked",
