@@ -19,9 +19,10 @@ import { loadEnv } from 'vite';
 
 // ---- Settings (changing one regenerates the steps it affects) ----
 export const MODEL = 'gpt-4o-mini-tts';
-export const VOICE = 'onyx';
+export const VOICE = 'shimmer';
 export const SPEED = 1.0;
-export const INSTRUCTIONS = 'Calm, low, unhurried, with a hint of mischief.';
+export const INSTRUCTIONS =
+  'A calm, low storyteller telling a ghost story around a campfire. Unhurried, warm, with a hint of mischief and short dramatic pauses. Always clear and easy to understand.';
 export const FORMAT = 'mp3';
 
 export interface NarrationStep {

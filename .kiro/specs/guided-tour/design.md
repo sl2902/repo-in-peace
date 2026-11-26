@@ -48,7 +48,7 @@ The seven steps of the requirements, with fixed paths: `Landing.tsx`, `witch.ts`
 
 ## The narration script (`frontend/scripts/make-narration.ts`)
 
-- Settings at the top: `MODEL = 'gpt-4o-mini-tts'`, `VOICE = 'onyx'`, `SPEED = 1.0`, `INSTRUCTIONS = 'Calm, low, unhurried, with a hint of mischief.'`, `FORMAT = 'mp3'`.
+- Settings at the top: `MODEL = 'gpt-4o-mini-tts'`, `VOICE = 'shimmer'`, `SPEED = 1.0`, `INSTRUCTIONS = 'A calm, low storyteller telling a ghost story around a campfire. Unhurried, warm, with a hint of mischief and short dramatic pauses. Always clear and easy to understand.'`, `FORMAT = 'mp3'`.
 - For each step: `hash = sha256(JSON of { text, voice, model, speed, instructions, format })`. Generate when the manifest's hash differs or the file is missing; `--only <id>` (repeatable) limits the run; `--force` with `--only` regenerates those; `--force` alone asks "Regenerate all N steps (C characters)? [y/N]". `--dry-run` lists and counts, and calls nothing.
 - Calls `POST https://api.openai.com/v1/audio/speech` with `OPENAI_API_KEY` from the environment (refuses to run without it, except `--dry-run`). Writes `<id>.mp3`, reads its duration (an MP3 frame parser, no dependency), and the manifest `{ steps: { id: { file, seconds, hash } } }`, keys sorted.
 - The API client is passed in, so the test uses a fake one: unchanged steps are never sent; a changed step regenerates exactly its file; `--dry-run` sends nothing; the summary counts are right.

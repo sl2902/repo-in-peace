@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
-import { makeNarration, mp3Seconds, parseArgs, stepHash, type Io, type Manifest, type NarrationStep, type Options, type SpeechRequest } from './make-narration';
+import { INSTRUCTIONS, VOICE, makeNarration, mp3Seconds, parseArgs, stepHash, type Io, type Manifest, type NarrationStep, type Options, type SpeechRequest } from './make-narration';
 
 /** An MP3 of `frames` silent MPEG-1 layer III frames, 128 kbit/s at 44.1 kHz (417 bytes and 1152 samples each). */
 function fakeMp3(frames: number, { id3 = false, xing = false } = {}): Uint8Array {
@@ -69,7 +69,7 @@ describe('P4: only what changed is sent', () => {
     const t = setUp();
     const s = await makeNarration(STEPS, t.client, opts(), t.io);
     expect(t.sent.map((r) => r.input)).toEqual(STEPS.map((x) => x.text));
-    expect(t.sent.every((r) => r.model === 'gpt-4o-mini-tts' && r.voice === 'onyx' && r.speed === 1 && r.response_format === 'mp3')).toBe(true);
+    expect(t.sent.every((r) => r.model === 'gpt-4o-mini-tts' && r.voice === VOICE && r.instructions === INSTRUCTIONS && r.speed === 1 && r.response_format === 'mp3')).toBe(true);
     for (const x of STEPS) expect(existsSync(join(t.outDir, `${x.id}.mp3`))).toBe(true);
     const m = t.manifest();
     expect(Object.keys(m.steps)).toEqual(['end', 'idea', 'intro']);

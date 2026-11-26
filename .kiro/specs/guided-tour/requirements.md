@@ -67,6 +67,6 @@ The tour SHALL never visit, select or act on `analyser/src/bin.ts` (a known Knip
 1. **The year** is 1993, in the narration and on the logo (`INSCRIPTION` in `make-brand.mjs`).
 2. **One graveyard**, repo-in-peace itself, for both Bury and Resurrect; no demo switch (so no Back/Next across demos).
 3. **The thresholds** stay 1 and 3 days; the narration of step 3 says why ("only a week old, so the ages are counted in days").
-4. **Voice:** `gpt-4o-mini-tts`, voice `onyx`, speed 1.0, instructions "calm, low, unhurried, a hint of mischief"; chosen by ear.
+4. **Voice:** `gpt-4o-mini-tts`, voice `shimmer`, speed 1.0, instructions "A calm, low storyteller telling a ghost story around a campfire. Unhurried, warm, with a hint of mischief and short dramatic pauses. Always clear and easy to understand." (the campfire storyteller); chosen by ear.
 5. **Audio:** MP3, one per step.
 6. **Length:** the planned total SHALL be 2:00 to 2:30; outside it a test fails and the text is changed (no stretching of pauses).
