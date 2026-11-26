@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
-import { INSTRUCTIONS, VOICE, makeNarration, mp3Seconds, parseArgs, stepHash, type Io, type Manifest, type NarrationStep, type Options, type SpeechRequest } from './make-narration';
+import { INSTRUCTIONS, SPEED, VOICE, makeNarration, mp3Seconds, parseArgs, stepHash, type Io, type Manifest, type NarrationStep, type Options, type SpeechRequest } from './make-narration';
 
 /** An MP3 of `frames` silent MPEG-1 layer III frames, 128 kbit/s at 44.1 kHz (417 bytes and 1152 samples each). */
 function fakeMp3(frames: number, { id3 = false, xing = false } = {}): Uint8Array {
@@ -146,8 +146,33 @@ describe('P4: only what changed is sent', () => {
     t.sent.length = 0;
     const s = await makeNarration(STEPS, t.client, opts({ only: ['intro'], voice: 'ash' }), t.io);
     expect(t.sent.map((r) => r.voice)).toEqual(['ash']);
-    expect(s.written).toEqual([join(t.takesDir, 'intro.ash.mp3')]);
+    expect(s.written).toEqual([join(t.takesDir, 'intro.ash.1x.mp3')]);
     expect(readFileSync(join(t.outDir, 'manifest.json'), 'utf8')).toBe(before);
+  });
+
+  it('--speed regenerates every clip at that speed, and later runs keep it', async () => {
+    const t = setUp();
+    await makeNarration(STEPS, t.client, opts(), t.io);
+    t.sent.length = 0;
+    expect((await makeNarration(STEPS, t.client, opts({ speed: 1.1 }), t.io)).generated).toEqual(['intro', 'idea', 'end']);
+    expect(t.sent.every((r) => r.speed === 1.1)).toBe(true);
+    expect(t.manifest().speed).toBe(1.1);
+    t.sent.length = 0;
+    expect((await makeNarration(STEPS, t.client, opts(), t.io)).generated).toEqual([]); // no flag: 1.1 is kept, nothing sent
+    const changed = STEPS.map((x, j) => (j === 0 ? { ...x, text: `${x.text} Again.` } : x));
+    await makeNarration(changed, t.client, opts(), t.io);
+    expect(t.sent.map((r) => r.speed)).toEqual([1.1]);
+    // Back to the default: every clip again, and the manifest no longer names a speed.
+    expect((await makeNarration(changed, t.client, opts({ speed: SPEED }), t.io)).generated).toHaveLength(3);
+    expect(t.manifest()).not.toHaveProperty('speed');
+  });
+
+  it('--speed with --only is refused unless it is a take, so the tour never mixes speeds', async () => {
+    const t = setUp();
+    await expect(makeNarration(STEPS, t.client, opts({ only: ['intro'], speed: 1.2 }), t.io)).rejects.toThrow(/without --only/);
+    const s = await makeNarration(STEPS, t.client, opts({ only: ['intro'], voice: 'shimmer', speed: 1.2 }), t.io);
+    expect(s.written).toEqual([join(t.takesDir, 'intro.shimmer.1.2x.mp3')]);
+    expect(t.sent.map((r) => r.speed)).toEqual([1.2]);
   });
 
   it('without a client (no OPENAI_API_KEY) it refuses, except for a dry run', async () => {
@@ -165,5 +190,7 @@ describe('parseArgs', () => {
     expect(parseArgs(['--voice', 'ash'])).toHaveProperty('problem');
     expect(parseArgs(['--only'])).toHaveProperty('problem');
     expect(parseArgs(['--loud'])).toHaveProperty('problem');
+    expect(parseArgs(['--speed', '1.15'])).toMatchObject({ speed: 1.15 });
+    for (const bad of ['0.1', '5', 'fast']) expect(parseArgs(['--speed', bad])).toHaveProperty('problem');
   });
 });

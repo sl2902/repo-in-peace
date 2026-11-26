@@ -8,6 +8,7 @@
  *   npm run narration                                 # every changed or missing step
  *   npm run narration -- --only bury --force          # that step again, even if unchanged
  *   npm run narration -- --force                      # every step again (asks first)
+ *   npm run narration -- --speed 1.1                  # every step faster; the speed is kept in the manifest for later runs
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,13 +18,15 @@ import { createInterface } from 'node:readline/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadEnv } from 'vite';
 
-// ---- Settings (changing one regenerates the steps it affects) ----
+// ---- Settings (changing one regenerates the steps it affects; SPEED is the default until `--speed` saves another in the manifest) ----
 export const MODEL = 'gpt-4o-mini-tts';
 export const VOICE = 'shimmer';
 export const SPEED = 1.0;
 export const INSTRUCTIONS =
   'A calm, low storyteller telling a ghost story around a campfire. Unhurried, warm, with a hint of mischief and short dramatic pauses. Always clear and easy to understand.';
 export const FORMAT = 'mp3';
+/** What the API accepts. */
+export const SPEED_RANGE = { min: 0.25, max: 4 } as const;
 
 export interface NarrationStep {
   id: string;
@@ -32,6 +35,8 @@ export interface NarrationStep {
   voice?: string;
 }
 export interface Manifest {
+  /** The speed of the clips, when `--speed` set one; later runs use it unless given another. */
+  speed?: number;
   steps: Record<string, { file: string; seconds: number; hash: string }>;
 }
 export interface SpeechRequest {
@@ -49,8 +54,9 @@ export interface Options {
   only: string[];
   force: boolean;
   dryRun: boolean;
-  /** A take in another voice: written to `takesDir` as `<id>.<voice>.mp3`, the tour's files and manifest untouched. */
+  /** A take in another voice: written to `takesDir` as `<id>.<voice>.<speed>x.mp3`, the tour's files and manifest untouched. */
   voice?: string;
+  speed?: number;
 }
 export interface Summary {
   generated: string[];
@@ -65,13 +71,13 @@ export interface Summary {
 
 const voiceOf = (step: NarrationStep, options: Pick<Options, 'voice'>): string => options.voice ?? step.voice ?? VOICE;
 
-export function requestOf(step: NarrationStep, voice: string): SpeechRequest {
-  return { model: MODEL, voice, input: step.text, speed: SPEED, instructions: INSTRUCTIONS, response_format: FORMAT };
+export function requestOf(step: NarrationStep, voice: string, speed: number = SPEED): SpeechRequest {
+  return { model: MODEL, voice, input: step.text, speed, instructions: INSTRUCTIONS, response_format: FORMAT };
 }
 
 /** What a clip depends on: its words and every voice setting. */
-export function stepHash(step: NarrationStep, voice: string = step.voice ?? VOICE): string {
-  const r = requestOf(step, voice);
+export function stepHash(step: NarrationStep, voice: string = step.voice ?? VOICE, speed: number = SPEED): string {
+  const r = requestOf(step, voice, speed);
   const key = { text: r.input, voice: r.voice, model: r.model, speed: r.speed, instructions: r.instructions, format: r.response_format };
   return createHash('sha256').update(JSON.stringify(key)).digest('hex');
 }
@@ -82,11 +88,16 @@ export function parseArgs(argv: readonly string[]): Options | { problem: string 
     const a = argv[i]!;
     if (a === '--force') options.force = true;
     else if (a === '--dry-run') options.dryRun = true;
-    else if (a === '--only' || a === '--voice') {
+    else if (a === '--only' || a === '--voice' || a === '--speed') {
       const value = argv[++i];
       if (value === undefined || value.startsWith('--')) return { problem: `${a} needs a value.` };
       if (a === '--only') options.only.push(value);
-      else options.voice = value;
+      else if (a === '--voice') options.voice = value;
+      else {
+        const speed = Number(value);
+        if (!Number.isFinite(speed) || speed < SPEED_RANGE.min || speed > SPEED_RANGE.max) return { problem: `--speed must be a number from ${SPEED_RANGE.min} to ${SPEED_RANGE.max}.` };
+        options.speed = speed;
+      }
     } else return { problem: `unknown option ${a}.` };
   }
   if (options.voice !== undefined && options.only.length === 0) return { problem: '--voice is for comparing takes: give it with --only <step>.' };
@@ -159,15 +170,19 @@ export async function makeNarration(steps: readonly NarrationStep[], client: Spe
   const chosen = steps.filter((s) => options.only.length === 0 || options.only.includes(s.id));
   const take = options.voice !== undefined;
   const manifest = readManifest(io.outDir);
+  const speed = options.speed ?? manifest.speed ?? SPEED;
+  if (options.speed !== undefined && options.only.length > 0 && !take && options.speed !== (manifest.speed ?? SPEED)) {
+    throw new Error('--speed changes every clip: run it without --only (or with --voice for a take), so the tour does not mix speeds.');
+  }
 
   const due = chosen.filter((s) => {
     if (take || options.force) return true;
     const entry = manifest.steps[s.id];
-    return entry === undefined || entry.hash !== stepHash(s) || !existsSync(join(io.outDir, `${s.id}.${FORMAT}`));
+    return entry === undefined || entry.hash !== stepHash(s, s.voice ?? VOICE, speed) || !existsSync(join(io.outDir, `${s.id}.${FORMAT}`));
   });
   const summary: Summary = { generated: [], skipped: chosen.filter((s) => !due.includes(s)).map((s) => s.id), characters: due.reduce((n, s) => n + s.text.length, 0), sent: 0, written: [] };
 
-  for (const s of due) io.log(`${options.dryRun ? 'would generate' : 'generating'} ${s.id} (${s.text.length} characters, voice ${voiceOf(s, options)})`);
+  for (const s of due) io.log(`${options.dryRun ? 'would generate' : 'generating'} ${s.id} (${s.text.length} characters, voice ${voiceOf(s, options)}, speed ${speed})`);
   for (const id of summary.skipped) io.log(`unchanged ${id}`);
   if (options.dryRun) {
     io.log(`Dry run: would generate ${due.length}, ${summary.skipped.length} unchanged, ${summary.characters} characters. Nothing sent.`);
@@ -182,16 +197,18 @@ export async function makeNarration(steps: readonly NarrationStep[], client: Spe
   mkdirSync(take ? io.takesDir : io.outDir, { recursive: true });
   for (const s of due) {
     const voice = voiceOf(s, options);
-    const audio = await client!(requestOf(s, voice));
+    const audio = await client!(requestOf(s, voice, speed));
     summary.sent += s.text.length;
     const seconds = Math.round(mp3Seconds(audio) * 1000) / 1000;
-    const path = take ? join(io.takesDir, `${s.id}.${voice}.${FORMAT}`) : join(io.outDir, `${s.id}.${FORMAT}`);
+    const path = take ? join(io.takesDir, `${s.id}.${voice}.${speed}x.${FORMAT}`) : join(io.outDir, `${s.id}.${FORMAT}`);
     writeFileSync(path, audio);
     summary.generated.push(s.id);
     summary.written.push(path);
     io.log(`  ${path} (${seconds.toFixed(1)} s)`);
     if (!take) {
-      manifest.steps[s.id] = { file: `/tour/${s.id}.${FORMAT}`, seconds, hash: stepHash(s) };
+      manifest.steps[s.id] = { file: `/tour/${s.id}.${FORMAT}`, seconds, hash: stepHash(s, s.voice ?? VOICE, speed) };
+      if (speed === SPEED) delete manifest.speed;
+      else manifest.speed = speed;
       // Written after every clip, so a run stopped halfway keeps what it paid for.
       writeManifest(io.outDir, manifest, ids);
     }
@@ -205,7 +222,7 @@ export async function makeNarration(steps: readonly NarrationStep[], client: Spe
 /** Keys sorted, so the file only changes where a clip did; entries for steps no longer in the narration dropped. */
 function writeManifest(outDir: string, manifest: Manifest, ids: ReadonlySet<string>): void {
   const steps = Object.fromEntries(Object.keys(manifest.steps).filter((id) => ids.has(id)).sort().map((id) => [id, manifest.steps[id]!]));
-  writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify({ steps }, null, 2)}\n`);
+  writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify({ ...(manifest.speed !== undefined ? { speed: manifest.speed } : {}), steps }, null, 2)}\n`);
 }
 
 export function openAiClient(apiKey: string, fetchImpl: typeof fetch = fetch): SpeechClient {
