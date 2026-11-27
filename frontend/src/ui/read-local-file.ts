@@ -13,15 +13,15 @@ export const LOCAL_FILE_MAX_BYTES = 50 * 1024 * 1024;
 export type LocalFileResult = { ok: true; fileName: string; graveyard: Graveyard } | { ok: false; notice: BootNotice };
 
 export async function readLocalFile(file: Pick<File, 'name' | 'size' | 'text'>): Promise<LocalFileResult> {
-  const title = `Could not open ${file.name}`;
+  const title = `Couldn't open ${file.name}`;
   if (file.size > LOCAL_FILE_MAX_BYTES) {
-    return { ok: false, notice: { title, message: `The file is ${(file.size / 1024 / 1024).toFixed(0)} MB; a graveyard file is far smaller. Choose the .graveyard.json the analyser wrote.`, details: [] } };
+    return { ok: false, notice: { title, message: `That's ${(file.size / 1024 / 1024).toFixed(0)} MB, far too heavy to be a graveyard. Pick the .graveyard.json the analyser wrote.`, details: [] } };
   }
   let json: unknown;
   try {
     json = JSON.parse(await file.text());
   } catch {
-    return { ok: false, notice: { title, message: 'This is not a graveyard file: it is not JSON.', details: [] } };
+    return { ok: false, notice: { title, message: "That doesn't look like a graveyard: it isn't JSON. Pick a .graveyard.json made by the analyser.", details: [] } };
   }
   const checked = checkGraveyardData(json);
   if (!checked.ok) return { ok: false, notice: { title, message: checked.message, details: checked.details } };

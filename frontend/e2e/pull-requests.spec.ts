@@ -108,14 +108,14 @@ test('a refused request shows the server\'s message and Try again', async ({ pag
   await openScene(page, 'demo.oikosledger');
   await page.route('**/api/pr', (route) =>
     route.request().method() === 'POST'
-      ? route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'This demo has 50 open Repo In Peace pull requests, the most it allows.' }) })
+      ? route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'This graveyard is fully booked: 50 pull requests are open, the most it allows. Fresh plots open after the next reset, so try again later.' }) })
       : route.fallback(),
   );
   await select(page, 'file', unused[2]!.path);
   await panel(page).getByRole('button', { name: 'Bury' }).click();
   await panel(page).getByRole('button', { name: 'Open pull request' }).click();
-  await expect(panel(page).locator('.detail-error')).toHaveText('This demo has 50 open Repo In Peace pull requests, the most it allows.');
-  await expect(panel(page).locator('[aria-live="polite"]')).toHaveText('This demo has 50 open Repo In Peace pull requests, the most it allows.');
+  await expect(panel(page).locator('.detail-error')).toHaveText('This graveyard is fully booked: 50 pull requests are open, the most it allows. Fresh plots open after the next reset, so try again later.');
+  await expect(panel(page).locator('[aria-live="polite"]')).toHaveText('This graveyard is fully booked: 50 pull requests are open, the most it allows. Fresh plots open after the next reset, so try again later.');
   await expect(panel(page).getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
@@ -128,7 +128,7 @@ test('a graveyard opened from a file keeps the buttons disabled, with the demo-o
   await page.waitForFunction(() => window.repoInPeace !== undefined && document.querySelector('canvas') !== null, undefined, { timeout: 60_000 });
   await select(page, 'file', unused[0]!.path);
   await expect(panel(page).getByRole('button', { name: 'Bury' })).toHaveAttribute('aria-disabled', 'true');
-  await expect(panel(page)).toContainText('Pull requests are only available on the demo graveyards.');
+  await expect(panel(page)).toContainText('Only the demo graveyards have a gravedigger on call. Pick one on the boot screen to bury or resurrect.');
 });
 
 test('when the PR function can\'t be reached, the buttons stay disabled with the unavailable note', async ({ page }) => {
@@ -136,7 +136,7 @@ test('when the PR function can\'t be reached, the buttons stay disabled with the
   await openScene(page, 'demo.spatialql');
   await select(page, 'ghost', spatialql.ghosts[1]!.path);
   await expect(panel(page).getByRole('button', { name: 'Resurrect' })).toHaveAttribute('aria-disabled', 'true');
-  await expect(panel(page)).toContainText("Pull requests aren't available right now.");
+  await expect(panel(page)).toContainText('The gravedigger is off duty right now. Try again later.');
 });
 
 test.describe('the scene after a pull request (this session only)', () => {

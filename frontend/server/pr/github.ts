@@ -90,16 +90,16 @@ export function githubProblem(error: GitHubError, repo: string): string {
     case 'forbidden':
       return `GitHub refused the request: the token can't write to ${repo}.`;
     case 'rate-limited':
-      return "GitHub's rate limit was reached. Try again in a few minutes.";
+      return 'GitHub asked us to slow down. Try again in a few minutes.';
     case 'not-found':
-      return `GitHub couldn't find ${repo} or its base branch.`;
+      return `GitHub couldn't find ${repo} or its base branch; the demo may be mid-reset. Try again later.`;
     case 'timeout':
-      return "GitHub didn't answer in time. Try again.";
+      return "The gravedigger knocked, but GitHub didn't answer in time. Try again.";
     case 'network':
-      return "The server couldn't reach GitHub. Try again.";
+      return "The gravedigger couldn't reach GitHub. Try again in a moment.";
     case 'conflict':
     case 'validation':
     case 'server':
-      return "GitHub couldn't make the change. Try again.";
+      return "The shovel hit a rock: GitHub didn't accept the change. Try again.";
   }
 }

@@ -17,13 +17,13 @@ export type PrAvailability =
   | { kind: 'unavailable' };
 
 export const PR_NOTES: Record<Exclude<PrAvailability['kind'], 'available'>, string> = {
-  'local-file': 'Pull requests are only available on the demo graveyards.',
-  'not-configured': 'Pull requests are only available on the demo graveyards.',
-  unavailable: "Pull requests aren't available right now.",
+  'local-file': 'Only the demo graveyards have a gravedigger on call. Pick one on the boot screen to bury or resurrect.',
+  'not-configured': 'Only the demo graveyards have a gravedigger on call. Pick one on the boot screen to bury or resurrect.',
+  unavailable: 'The gravedigger is off duty right now. Try again later.',
 };
 
-export const UNREACHABLE = "Couldn't reach the server. Check your connection and try again.";
-export const NOT_UNDERSTOOD = "The server sent an answer this page doesn't understand. Try again.";
+export const UNREACHABLE = 'The message never reached the graveyard. Check your connection and try again.';
+export const NOT_UNDERSTOOD = "The server mumbled something we couldn't make out. Try again.";
 const MAX_MESSAGE = 300;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

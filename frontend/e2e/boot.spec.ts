@@ -126,7 +126,7 @@ test('a refused name shows the message and a way back to the boot screen, with n
   const requested: string[] = [];
   page.on('request', (r) => requested.push(r.url()));
   await page.goto('/?graveyard=..%2Fsecret');
-  await expect(page.getByRole('alert')).toContainText('is not allowed');
+  await expect(page.getByRole('alert')).toContainText("can't be a graveyard name");
   // The page's own address holds the name; what must not happen is a request for a data file (none at all for a refused name).
   expect(requested.filter((u) => new URL(u).pathname.includes('/graveyards/') && u.endsWith('.graveyard.json')), 'data files requested').toEqual([]);
   await page.getByRole('button', { name: 'Back to the graveyards' }).click();
@@ -178,7 +178,7 @@ test('the marker is on the first demo at first, moves with Up and Down and with 
   await page.goto('/?boot');
   await skipTyping(page);
   const choices = page.locator('[data-choice]');
-  await expect(choices).toHaveCount(3); // two demos and the file choice
+  await expect(choices).toHaveCount(4); // three demos and the file choice
   const marked = page.locator('.terminal-choice-active');
   const agree = async (index: number): Promise<void> => {
     await expect(marked).toHaveCount(1);
@@ -190,10 +190,12 @@ test('the marker is on the first demo at first, moves with Up and Down and with 
   await agree(1);
   await page.keyboard.press('ArrowDown');
   await agree(2);
+  await page.keyboard.press('ArrowDown');
+  await agree(3);
   await page.keyboard.press('ArrowDown'); // round to the top
   await agree(0);
   await page.keyboard.press('ArrowUp');
-  await agree(2);
+  await agree(3);
   await choices.nth(1).hover();
   await agree(1);
   await page.keyboard.press('Shift+Tab');

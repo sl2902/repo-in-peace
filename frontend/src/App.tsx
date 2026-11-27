@@ -140,7 +140,7 @@ export function App() {
     // The landing page needs no WebGL (it has no 3D), so it shows even where the graveyard can't be drawn.
     if (state.screen === 'landing') return <Landing onEnter={enter} onTour={startTourFromLanding} />;
     if (!webgl) {
-      return <StatusMessage title="WebGL is not available" message="This browser cannot draw the graveyard. Try another browser, or turn on hardware acceleration." />;
+      return <StatusMessage title="The fog is too thick" message="This browser can't draw 3D. Try a recent Chrome, Edge, Firefox or Safari, or turn on hardware acceleration." />;
     }
     switch (state.screen) {
       case 'boot':
@@ -207,7 +207,7 @@ function Digging({ state, baseUrl, dispatch }: { state: Extract<FlowState, { scr
           try {
             model = buildSceneModel(graveyard);
           } catch (error) {
-            dispatch({ type: 'failed', title: 'Could not build the graveyard', message: error instanceof Error ? error.message : String(error), details: [] });
+            dispatch({ type: 'failed', title: "The graveyard wouldn't stand up", message: error instanceof Error ? error.message : String(error), details: [] });
             return;
           }
           ready = model;

@@ -728,7 +728,7 @@ test.describe('the epitaph', () => {
     for (const g of graveyard.ghosts) delete g.eulogy;
     await openEulogyFile(page, graveyard);
     await page.evaluate((p) => window.repoInPeace!.select({ kind: 'ghost', path: p }), graveyard.ghosts[0]!.path);
-    await expect(panel(page).locator('.detail-eulogy-empty')).toHaveText('No eulogies were written for this graveyard.');
+    await expect(panel(page).locator('.detail-eulogy-empty')).toHaveText('No eulogies were written for this graveyard. The analyser writes them with --eulogies.');
     await expect(panel(page).locator('figure.detail-epitaph')).toHaveCount(0);
   });
 });

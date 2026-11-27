@@ -58,7 +58,7 @@ export async function openPullRequest(gh: GitHubClient, fork: Fork, eligible: El
     if (!/rel="next"/.test(headers.get('link') ?? '')) break;
   }
   if (open >= cap) {
-    return { refused: `This demo has ${open} open Repo In Peace pull requests, the most it allows. It's reset regularly; try again later.`, status: 409 };
+    return { refused: `This graveyard is fully booked: ${open} pull requests are open, the most it allows. Fresh plots open after the next reset, so try again later.`, status: 409 };
   }
 
   // 4. The base branch head and its tree.
@@ -87,10 +87,10 @@ export async function openPullRequest(gh: GitHubClient, fork: Fork, eligible: El
   if ('refused' in change) {
     const where = `${fork.base} in ${fullName}`;
     const refused = {
-      'not-on-base': `${path} is no longer on ${where}, so there is nothing to bury.`,
-      'not-a-file': `${path} on ${where} is not a file, so it can't be buried.`,
-      'already-exists': `${path} already exists on ${where}, so there is nothing to resurrect.`,
-      'original-missing': eligible.action === 'resurrect' ? `The fork doesn't have ${path} at ${short(eligible.ghost.lastExistingSha)}.` : `${path} can't be restored.`,
+      'not-on-base': `Someone beat you to it: ${path} is already gone from ${where}. Nothing left to bury.`,
+      'not-a-file': `${path} on ${where} isn't a single file, so it won't fit in one grave. Only files can be buried.`,
+      'already-exists': `Someone got there first: ${path} is already back on ${where}. Nothing left to resurrect.`,
+      'original-missing': eligible.action === 'resurrect' ? `The fork has no trace of ${path} at ${short(eligible.ghost.lastExistingSha)}, so there's nothing to bring back.` : `${path} can't be restored.`,
     }[change.refused];
     return { refused, status: 409 };
   }

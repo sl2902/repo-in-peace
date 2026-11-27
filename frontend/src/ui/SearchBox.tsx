@@ -152,7 +152,7 @@ export function SearchBox({ model }: { model: SceneModel }) {
           ))}
         </ul>
       )}
-      {open && query.trim() !== '' && results.length === 0 && <p className="search-none">No grave matches “{query.trim()}”.</p>}
+      {open && query.trim() !== '' && results.length === 0 && <p className="search-none">No grave by the name “{query.trim()}”. Try part of the file name.</p>}
     </div>
   );
 }

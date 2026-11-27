@@ -51,9 +51,9 @@ describe('P1 (pure part): the check against the data file', () => {
     const g = makeSyntheticGraveyard({ files: 30, seed: 5, ghosts: 2 });
     const used = g.files.find((f) => !f.unused)!;
     const ghost = g.ghosts[0]!;
-    expect(checkAgainstGraveyard(g, 'bury', used.path)).toEqual({ error: `Only unused files can be buried; ${used.path} is used.`, status: 409 });
+    expect(checkAgainstGraveyard(g, 'bury', used.path)).toEqual({ error: `${used.path} is still in use, so it isn't ready for the ground. Only unused files can be buried.`, status: 409 });
     expect(checkAgainstGraveyard(g, 'bury', ghost.path)).toMatchObject({ status: 409, error: expect.stringContaining('resurrected, not buried') });
-    expect(checkAgainstGraveyard(g, 'resurrect', used.path)).toMatchObject({ status: 409, error: expect.stringContaining('still in the repository') });
+    expect(checkAgainstGraveyard(g, 'resurrect', used.path)).toMatchObject({ status: 409, error: expect.stringContaining('still alive in the repository') });
     expect(checkAgainstGraveyard(g, 'resurrect', 'no/such.ts')).toEqual({ error: 'no/such.ts is not in this graveyard.', status: 404 });
   });
 });

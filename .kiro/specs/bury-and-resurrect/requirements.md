@@ -1,5 +1,7 @@
 # Requirements: Bury and Resurrect
 
+> **Wording revised later.** The user-facing messages quoted below were rewritten in the graveyard voice (a light joke, then the next step); the meaning and the next step are the same. The current text is in `frontend/src/ui/pr-client.ts`, `frontend/server/pr/` and their tests.
+
 ## Introduction
 
 The detail panel's two actions become real. **Bury** (an unused stone) opens a pull request that deletes the file; **Resurrect** (a ghost) opens a pull request that restores the file exactly as it was at its last existing commit. Each pull request is opened on a **demo fork** of the graveyard's repository, in a GitHub organisation set up for this, by one serverless function in `frontend/api/`. That function is the only live server code (tech.md). Nothing ever changes a branch directly: every change is a new branch and a pull request (product.md).

@@ -124,7 +124,7 @@ describe('openPullRequest', () => {
   it('refuses a Bury of a file no longer on the base branch, without a change', async () => {
     const { gh, bury, graveyard } = await setUp(undefined, new Map([...v2].filter(([p]) => p !== 'src/unused.ts')));
     const r = await openPullRequest(gh, fork, bury, graveyard, 50);
-    expect(r).toEqual({ refused: 'src/unused.ts is no longer on main in repo-in-peace-demo/oikos_ledger, so there is nothing to bury.', status: 409 });
+    expect(r).toEqual({ refused: 'Someone beat you to it: src/unused.ts is already gone from main in repo-in-peace-demo/oikos_ledger. Nothing left to bury.', status: 409 });
     expect(fake.requests.filter((q) => q.method !== 'GET')).toEqual([]);
   });
 
@@ -132,14 +132,14 @@ describe('openPullRequest', () => {
     const { gh, resurrect, graveyard, first } = await setUp();
     fake.setRef(OWNER, REPO, 'main', first); // the base head still has the ghost's file
     const r = await openPullRequest(gh, fork, resurrect, graveyard, 50);
-    expect(r).toEqual({ refused: 'src/ghost.ts already exists on main in repo-in-peace-demo/oikos_ledger, so there is nothing to resurrect.', status: 409 });
+    expect(r).toEqual({ refused: 'Someone got there first: src/ghost.ts is already back on main in repo-in-peace-demo/oikos_ledger. Nothing left to resurrect.', status: 409 });
     expect(fake.requests.filter((q) => q.method !== 'GET')).toEqual([]);
   });
 
   it('refuses a Resurrect when the fork lacks the commit the file is restored from', async () => {
     const { gh, ghost, graveyard } = await setUp();
     const r = await openPullRequest(gh, fork, { action: 'resurrect', ghost: { ...ghost, lastExistingSha: 'f'.repeat(40) } }, graveyard, 50);
-    expect(r).toEqual({ refused: "The fork doesn't have src/ghost.ts at fffffff.", status: 409 });
+    expect(r).toEqual({ refused: "The fork has no trace of src/ghost.ts at fffffff, so there's nothing to bring back.", status: 409 });
   });
 
   it('refuses a new one at the cap, but still returns an existing one', async () => {
@@ -148,7 +148,7 @@ describe('openPullRequest', () => {
     for (let i = 0; i < 49; i++) fake.addPull(OWNER, REPO, { title: 't', body: '', head: `rip/bury/x${i}`, base: 'main', state: 'open' });
     fake.addPull(OWNER, REPO, { title: 'someone else', body: '', head: 'feature/x', base: 'main', state: 'open' }); // not counted
     expect(await openPullRequest(gh, fork, resurrect, graveyard, 50)).toEqual({
-      refused: "This demo has 50 open Repo In Peace pull requests, the most it allows. It's reset regularly; try again later.",
+      refused: 'This graveyard is fully booked: 50 pull requests are open, the most it allows. Fresh plots open after the next reset, so try again later.',
       status: 409,
     });
     expect(await openPullRequest(gh, fork, bury, graveyard, 50)).toEqual({ ...existing, existing: true });
@@ -156,8 +156,8 @@ describe('openPullRequest', () => {
   });
 
   it.each([
-    ['a rate limit', { status: 403, headers: { 'x-ratelimit-remaining': '0' } }, 'rate-limited', "GitHub's rate limit was reached. Try again in a few minutes."],
-    ['a server error', { status: 500 }, 'server', "GitHub couldn't make the change. Try again."],
+    ['a rate limit', { status: 403, headers: { 'x-ratelimit-remaining': '0' } }, 'rate-limited', 'GitHub asked us to slow down. Try again in a few minutes.'],
+    ['a server error', { status: 500 }, 'server', "The shovel hit a rock: GitHub didn't accept the change. Try again."],
     ['a forbidden write', { status: 403 }, 'forbidden', "GitHub refused the request: the token can't write to repo-in-peace-demo/oikos_ledger."],
   ])('turns %s into a short message without GitHub\'s body or the token', async (_label, failure, kind, message) => {
     const { gh, bury, graveyard } = await setUp();

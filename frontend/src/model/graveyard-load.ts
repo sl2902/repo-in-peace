@@ -29,7 +29,7 @@ export function parseGraveyardName(search: string): NameResult | null {
   return {
     ok: false,
     message:
-      `The graveyard name "${shown}" is not allowed. ` +
+      `"${shown}" can't be a graveyard name. ` +
       'Use 1 to 100 letters, digits, dots, underscores or hyphens, for example ?graveyard=demo.spatialql.',
   };
 }
@@ -80,19 +80,19 @@ const MAX_DETAILS = 5;
  */
 export function checkGraveyardData(value: unknown): LoadResult {
   if (!isRecord(value)) {
-    return failure('not-a-graveyard', 'This is not a graveyard file: it is not a JSON object.');
+    return failure('not-a-graveyard', "That doesn't look like a graveyard: it isn't a JSON object. Pick a .graveyard.json made by the analyser.");
   }
   const meta = value['meta'];
   if (!isRecord(meta)) {
-    return failure('not-a-graveyard', 'This is not a graveyard file: it has no "meta" section.');
+    return failure('not-a-graveyard', 'That doesn\'t look like a graveyard: it has no "meta" section. Pick a .graveyard.json made by the analyser.');
   }
 
   const version = meta['schemaVersion'];
   if (version !== SCHEMA_VERSION) {
     return failure(
       'wrong-version',
-      `This graveyard file uses schema version ${describeVersion(version)}, but this viewer reads version ${SCHEMA_VERSION}. ` +
-        'Make the file again with the current analyser.',
+      `This file was dug with schema version ${describeVersion(version)}, but this viewer reads version ${SCHEMA_VERSION}. ` +
+        'Make it again with the current analyser.',
     );
   }
 
@@ -101,8 +101,8 @@ export function checkGraveyardData(value: unknown): LoadResult {
     const count = validation.errors.length;
     return failure(
       'invalid',
-      `This graveyard file is not valid: ${count} ${count === 1 ? 'problem' : 'problems'} found` +
-        `${count > MAX_DETAILS ? `, the first ${MAX_DETAILS} are shown` : ''}.`,
+      `This graveyard file has ${count} ${count === 1 ? 'problem' : 'problems'}` +
+        `${count > MAX_DETAILS ? ` (the first ${MAX_DETAILS} are below)` : ''}. Make it again with the current analyser.`,
       validation.errors.slice(0, MAX_DETAILS),
     );
   }

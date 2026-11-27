@@ -4,6 +4,7 @@ import { REPO_URL } from '../ui/Landing';
 
 export const LIVE_URL = 'https://repo-in-peace-pi.vercel.app';
 export const END_LINE = 'Repo In Peace found its own dead code. Try it on yours.';
+export const CREDIT = 'Built with Kiro for Kiroween 2026: specs, steering, hooks, a custom agent and MCP.';
 
 /** The tour's last card, over the scene (guided-tour Req 1.3): the line, the command, the links, and the two ways on. */
 export function EndCard({ onEnter, onReplay }: { onEnter: () => void; onReplay: () => void }) {
@@ -29,7 +30,7 @@ export function EndCard({ onEnter, onReplay }: { onEnter: () => void; onReplay: 
           Replay tour
         </button>
       </div>
-      <p className="tour-end-credit">Built with Kiro for Kiroween 2026</p>
+      <p className="tour-end-credit">{CREDIT}</p>
     </div>
   );
 }

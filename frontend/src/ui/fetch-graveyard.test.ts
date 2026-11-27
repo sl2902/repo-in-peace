@@ -58,20 +58,20 @@ describe('fetchGraveyard', () => {
   describe('when the file is missing', () => {
     it('says not found for a 404, naming the file', async () => {
       const e = errorOf(await run(answering(new Response('nope', { status: 404, statusText: 'Not Found' }))));
-      expect(e.title).toBe('Graveyard not found');
+      expect(e.title).toBe('No such graveyard');
       expect(e.message).toContain('graveyards/demo.spatialql.graveyard.json');
     });
 
     it('says not found when a development server answers a missing file with its own page', async () => {
       const page = new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
-      expect(errorOf(await run(answering(page))).title).toBe('Graveyard not found');
+      expect(errorOf(await run(answering(page))).title).toBe('No such graveyard');
     });
   });
 
   describe('when the server or the network fails', () => {
     it('says what the server answered', async () => {
       const e = errorOf(await run(answering(new Response('', { status: 500, statusText: 'Internal Server Error' }))));
-      expect(e.title).toBe('Could not load the graveyard');
+      expect(e.title).toBe('The gates are stuck');
       expect(e.message).toContain('500 Internal Server Error');
     });
 
@@ -85,7 +85,7 @@ describe('fetchGraveyard', () => {
         throw new TypeError('Failed to fetch');
       });
       const e = errorOf(await run(fetchImpl as unknown as typeof fetch));
-      expect(e.title).toBe('Could not load the graveyard');
+      expect(e.title).toBe('The gates are stuck');
       expect(e.message).toContain('Check your connection');
     });
   });
@@ -126,20 +126,20 @@ describe('fetchGraveyard', () => {
   describe('when the file is not a good graveyard', () => {
     it('says it is not JSON', async () => {
       const e = errorOf(await run(answering(json('this is not json {'))));
-      expect(e.title).toBe('Not a JSON file');
+      expect(e.title).toBe("That doesn't look like a graveyard");
       expect(e.message).toContain('demo.spatialql.graveyard.json');
     });
 
     it('says it is not a graveyard file when it is JSON of another kind', async () => {
       for (const body of [[], 42, 'text', null, {}, { meta: 5 }]) {
-        expect(errorOf(await run(answering(json(JSON.stringify(body))))).title).toBe('Not a graveyard file');
+        expect(errorOf(await run(answering(json(JSON.stringify(body))))).title).toBe("That doesn't look like a graveyard");
       }
     });
 
     it('names both schema versions for an old file, and tells the user to make it again', async () => {
       const old = { ...graveyardFrom({ files: ['a.ts'] }), meta: { ...graveyardFrom({}).meta, schemaVersion: 1 } };
       const e = errorOf(await run(answering(json(old))));
-      expect(e.title).toBe('Wrong schema version');
+      expect(e.title).toBe('A graveyard from another era');
       expect(e.message).toContain('schema version 1');
       expect(e.message).toContain('reads version 2');
       expect(e.message).toContain('current analyser');
@@ -149,9 +149,9 @@ describe('fetchGraveyard', () => {
       const g = graveyardFrom({ files: Array.from({ length: 12 }, (_, i) => `src/f${i}.ts`) });
       const broken = { ...g, files: g.files.map((f) => ({ ...f, decayScore: 7 })) };
       const e = errorOf(await run(answering(json(broken))));
-      expect(e.title).toBe('Invalid graveyard file');
+      expect(e.title).toBe('Some graves are out of order');
       expect(e.details).toHaveLength(5);
-      expect(e.message).toContain('12 problems found');
+      expect(e.message).toContain('has 12 problems');
     });
   });
 

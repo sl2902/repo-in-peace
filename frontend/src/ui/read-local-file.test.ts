@@ -16,7 +16,7 @@ describe('reading a graveyard file from disk', () => {
     const old = await readLocalFile(fileOf('old.graveyard.json', JSON.stringify({ ...g, meta: { ...g.meta, schemaVersion: 1 } })));
     expect(!old.ok && old.notice.message).toContain('schema version 1');
     const junk = await readLocalFile(fileOf('x.json', '{ not json'));
-    expect(!junk.ok && junk.notice.message).toContain('not JSON');
+    expect(!junk.ok && junk.notice.message).toContain("isn't JSON");
     let read = false;
     const big = await readLocalFile({ name: 'big.json', size: LOCAL_FILE_MAX_BYTES + 1, text: async () => ((read = true), '{}') });
     expect(big.ok).toBe(false);

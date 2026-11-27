@@ -11,7 +11,7 @@ The landing page's **Take the tour** starts a narrated tour that drives the app 
 ## 1. Starting and ending
 1. Take the tour SHALL start the tour from the landing page. Starting it SHALL count as the user action that allows audio.
 2. The tour SHALL run its steps in order (section 3). The result shot (scene/ResultShot.tsx) SHALL always play in the tour, whatever the camera did. Each step SHALL move on only when both its narration and its on-screen action have finished.
-3. At the end it SHALL show an end card over the scene: "Repo In Peace", "Repo In Peace found its own dead code. Try it on yours.", the command `npx repo-in-peace path/to/your-repo --out your-repo.graveyard.json`, the live URL, the GitHub repo link, and "Built with Kiro for Kiroween 2026", with **Enter the graveyard** and **Replay tour** buttons.
+3. At the end it SHALL show an end card over the scene: "Repo In Peace", "Repo In Peace found its own dead code. Try it on yours.", the command `npx repo-in-peace path/to/your-repo --out your-repo.graveyard.json`, the live URL, the GitHub repo link, and "Built with Kiro for Kiroween 2026: specs, steering, hooks, a custom agent and MCP.", with **Enter the graveyard** and **Replay tour** buttons.
 4. Exit (a button, or Esc) SHALL stop the tour at once and leave the normal app where it is: narration stops, captions and tour controls go, the camera stays, and the panels go back to collapsed.
 
 ## 2. Controls

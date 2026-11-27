@@ -236,7 +236,7 @@ function GhostDetail({ ghost, meta, pr }: { ghost: Ghost; meta: RepoMeta; pr: Pr
 }
 
 /** No eulogies in the file at all (the analyser ran without them). */
-const NO_EULOGIES = 'No eulogies were written for this graveyard.';
+const NO_EULOGIES = 'No eulogies were written for this graveyard. The analyser writes them with --eulogies.';
 /** This grave was left empty in a run with eulogies (the model's answers were rejected, or its request failed). */
 const WORDS_FAILED = 'Words failed us for this one.';
 

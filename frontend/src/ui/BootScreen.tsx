@@ -137,7 +137,7 @@ export function BootScreen({ baseUrl, notice, onChooseDemo, onChooseFile }: Boot
       {ready && (
         <div className="terminal-choices" ref={choices} onKeyDown={onChoicesKey}>
           {manifest === null || manifest.graveyards.length === 0 ? (
-            <p className="terminal-dim">No demo list found. You can still open a graveyard file.</p>
+            <p className="terminal-dim">The demo graveyards have wandered off. You can still open a graveyard file.</p>
           ) : (
             <ul aria-label="Demo graveyards">
               {manifest.graveyards.map((g, index) => (

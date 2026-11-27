@@ -24,7 +24,7 @@ The test starts the dev server on port 5199 itself. It takes about two minutes, 
   same data file.
 - Headless Chromium has no GPU, so `playwright.config.ts` passes `--use-angle=swiftshader
   --enable-unsafe-swiftshader --ignore-gpu-blocklist` to draw WebGL in software. If the page shows
-  "WebGL is not available", the flags need changing for your Chromium version (try `--use-gl=angle`, or run with
+  "The fog is too thick" (WebGL unavailable), the flags need changing for your Chromium version (try `--use-gl=angle`, or run with
   `--headed`). Software drawing is slow, which is fine here: key movement is measured in seconds, not frames.
 - The frontend `README.md` (task 27) must mention this folder and the flags.
 

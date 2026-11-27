@@ -69,7 +69,7 @@ export function initialFlow(route: Route, now: number): FlowState {
     case 'made':
       return { screen: 'digging', source: { kind: 'made', files: route.files }, startedAt: now, counts: null };
     case 'bad-name':
-      return { screen: 'error', title: 'Name not allowed', message: route.message, details: [] };
+      return { screen: 'error', title: "That name won't fit on a headstone", message: route.message, details: [] };
   }
 }
 

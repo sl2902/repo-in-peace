@@ -163,7 +163,7 @@ describe('P6 end to end: the throttle', () => {
     const third = await handlePr(post({ graveyard: NAME, action: 'bury', path: target }, from), d);
     expect(third.status).toBe(429);
     expect(third.headers.get('retry-after')).toBe('60');
-    expect(((await third.json()) as { error: string }).error).toBe('Too many pull requests from here; try again in 60 seconds.');
+    expect(((await third.json()) as { error: string }).error).toBe('Easy there. Even gravediggers need a breather. Try again in 60 seconds.');
     expect(fake.requests.length).toBe(before);
     // Another client is not held back.
     expect((await handlePr(post({ graveyard: NAME, action: 'bury', path: target }, { 'x-forwarded-for': '198.51.100.2' }), d)).status).toBeLessThan(300);
@@ -177,7 +177,7 @@ describe('the rest of the contract', () => {
 
   it('refuses every action in production without a token', async () => {
     const r = await json(await handlePr(post({ graveyard: NAME, action: 'bury', path: target() }), deps({ env: { RIP_DEMOS: JSON.stringify({ [NAME]: { repo: 'a/b', base: 'main' } }) } })));
-    expect(r).toMatchObject({ status: 503, body: { error: "Pull requests aren't set up on this deployment." } });
+    expect(r).toMatchObject({ status: 503, body: { error: "No gravedigger works this deployment: pull requests aren't set up here." } });
   });
 
   it('makes up pull requests in development without a token, after the same checks, the same number for the same grave', async () => {
@@ -223,7 +223,7 @@ describe('the rest of the contract', () => {
 describe('the demo data files', () => {
   it('reads and validates the real demo files, and refuses unknown or odd names', async () => {
     const reader = graveyardReader();
-    expect((await reader.list()).sort()).toEqual(['demo.oikosledger', 'demo.spatialql']);
+    expect((await reader.list()).sort()).toEqual(['demo.oikosledger', 'demo.repoinpeace', 'demo.spatialql']);
     expect((await reader.read('demo.spatialql')).meta.name).toBe('spatialql');
     await expect(reader.read('demo.nope')).rejects.toThrow(/no data file/);
     await expect(reader.read('../secrets')).rejects.toThrow(/not a graveyard name/);

@@ -7,7 +7,7 @@ export const STILL_WORKING_MS = 10_000;
 export const GIVE_UP_MS = 30_000;
 
 export const TIMED_OUT =
-  "This is taking longer than it should, so the page stopped waiting. Try again: if the pull request was opened meanwhile, you'll get it.";
+  "The gravedigger is taking his time, so we stopped waiting. Try again: if the pull request was opened meanwhile, you'll get that one.";
 
 export interface PrTimeouts {
   stillWorkingMs: number;

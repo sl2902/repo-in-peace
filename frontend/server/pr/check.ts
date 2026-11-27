@@ -18,9 +18,9 @@ export function checkAgainstGraveyard(graveyard: Graveyard, action: Action, path
   if (file === undefined && ghost === undefined) return { error: `${path} is not in this graveyard.`, status: 404 };
   if (action === 'bury') {
     if (file === undefined) return { error: `${path} is a deleted file; it can be resurrected, not buried.`, status: 409 };
-    if (!file.unused) return { error: `Only unused files can be buried; ${path} is used.`, status: 409 };
+    if (!file.unused) return { error: `${path} is still in use, so it isn't ready for the ground. Only unused files can be buried.`, status: 409 };
     return { action: 'bury', file };
   }
-  if (ghost === undefined) return { error: `Only deleted files can be resurrected; ${path} is still in the repository.`, status: 409 };
+  if (ghost === undefined) return { error: `${path} is still alive in the repository, so there's no ghost to raise. Only deleted files can be resurrected.`, status: 409 };
   return { action: 'resurrect', ghost };
 }

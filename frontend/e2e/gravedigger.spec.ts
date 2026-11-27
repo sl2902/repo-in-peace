@@ -110,7 +110,7 @@ test('a refused Bury: he digs, stops, shakes his head and goes; the stone stays 
   await openScene(page);
   await closeUp(page, stone.path);
   const before = await pose(page);
-  const message = 'This demo has 50 open Repo In Peace pull requests, the most it allows.';
+  const message = 'This graveyard is fully booked: 50 pull requests are open, the most it allows. Fresh plots open after the next reset, so try again later.';
   await holdPost(page, 1500, message);
   await confirmBury(page, stone.path);
   const phases = await watchPhases(page);

@@ -59,9 +59,9 @@ describe('availability', () => {
   });
 
   it('has the notes of the requirements', () => {
-    expect(PR_NOTES['local-file']).toBe('Pull requests are only available on the demo graveyards.');
-    expect(PR_NOTES['not-configured']).toBe('Pull requests are only available on the demo graveyards.');
-    expect(PR_NOTES.unavailable).toBe("Pull requests aren't available right now.");
+    expect(PR_NOTES['local-file']).toBe('Only the demo graveyards have a gravedigger on call. Pick one on the boot screen to bury or resurrect.');
+    expect(PR_NOTES['not-configured']).toBe('Only the demo graveyards have a gravedigger on call. Pick one on the boot screen to bury or resurrect.');
+    expect(PR_NOTES.unavailable).toBe('The gravedigger is off duty right now. Try again later.');
   });
 
   it('treats a malformed configuration answer as unreachable', () => {
@@ -100,8 +100,8 @@ describe('fetchPrConfig and openPr', () => {
 
   it('gives the server\'s message as text, or a friendly one', async () => {
     const opts = { repo: REPO, fake: false };
-    expect(await openPr('d', 'bury', 'a', opts, answer(409, { error: 'Only unused files can be buried; a is used.' }) as typeof fetch)).toEqual({ kind: 'error', message: 'Only unused files can be buried; a is used.' });
-    expect(await openPr('d', 'bury', 'a', opts, answer(429, { error: 'Too many pull requests from here; try again in 40 seconds.' }) as typeof fetch)).toMatchObject({ message: expect.stringContaining('40 seconds') });
+    expect(await openPr('d', 'bury', 'a', opts, answer(409, { error: "a is still in use, so it isn't ready for the ground. Only unused files can be buried." }) as typeof fetch)).toEqual({ kind: 'error', message: "a is still in use, so it isn't ready for the ground. Only unused files can be buried." });
+    expect(await openPr('d', 'bury', 'a', opts, answer(429, { error: 'Easy there. Even gravediggers need a breather. Try again in 40 seconds.' }) as typeof fetch)).toMatchObject({ message: expect.stringContaining('40 seconds') });
     expect(await openPr('d', 'bury', 'a', opts, (async () => { throw new TypeError('offline'); }) as typeof fetch)).toEqual({ kind: 'error', message: UNREACHABLE });
     expect(await openPr('d', 'bury', 'a', opts, answer(502, '<html>Bad gateway</html>') as typeof fetch)).toEqual({ kind: 'error', message: UNREACHABLE });
     expect(await openPr('d', 'bury', 'a', opts, answer(200, { number: 'x' }) as typeof fetch)).toEqual({ kind: 'error', message: NOT_UNDERSTOOD });

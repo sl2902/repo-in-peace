@@ -16,6 +16,9 @@ import { redact } from './redact.js';
 import { MAX_BODY_BYTES, parseRequest } from './request.js';
 import type { Throttle } from './limits.js';
 
+const NOT_SET_UP = "No gravedigger works this deployment: pull requests aren't set up here.";
+const NO_GRAVEYARD = 'The server lost the map to this graveyard for a moment. Try again shortly.';
+
 /** Pull requests made up in development without a token: the same grave gets the same number (Req 7.3, Decision 7). */
 export interface FakePrs {
   byKey: Map<string, number>;
@@ -99,12 +102,12 @@ export async function handlePr(request: Request, deps: PrDeps): Promise<Response
   const took = deps.throttle.take(deps.clientKey(request));
   if (!took.ok) {
     log(`pr ${action} ${name} ${path} -> throttled`);
-    return fail(deps, 429, `Too many pull requests from here; try again in ${took.retryAfterSeconds} seconds.`, { 'retry-after': String(took.retryAfterSeconds) });
+    return fail(deps, 429, `Easy there. Even gravediggers need a breather. Try again in ${took.retryAfterSeconds} seconds.`, { 'retry-after': String(took.retryAfterSeconds) });
   }
 
   if (!usable(deps.config)) {
     if ('problem' in deps.config) log(`pr config: ${deps.config.problem}`);
-    return fail(deps, 503, "Pull requests aren't set up on this deployment.");
+    return fail(deps, 503, NOT_SET_UP);
   }
   const config = deps.config;
   const fork = (await demosOf(deps, config)).get(name);
@@ -115,7 +118,7 @@ export async function handlePr(request: Request, deps: PrDeps): Promise<Response
     graveyard = await deps.readGraveyard(name);
   } catch (error) {
     log(`pr ${action} ${name} ${path} -> no data: ${error instanceof Error ? error.message : String(error)}`);
-    return fail(deps, 503, "The server can't read this demo's graveyard right now.");
+    return fail(deps, 503, NO_GRAVEYARD);
   }
   const eligible = checkAgainstGraveyard(graveyard, action, path);
   if ('error' in eligible) {
@@ -151,7 +154,7 @@ export async function handlePr(request: Request, deps: PrDeps): Promise<Response
       return fail(deps, 502, githubProblem(error, fork.repo));
     }
     log(`pr ${action} ${name} ${path} -> error: ${error instanceof Error ? error.name : 'unknown'}`);
-    return fail(deps, 500, 'Something went wrong on the server. Try again.');
+    return fail(deps, 500, 'Something went bump on the server. Try again.');
   }
 }
 
@@ -161,7 +164,7 @@ export async function handlePr(request: Request, deps: PrDeps): Promise<Response
  * be asked, the answer is an error and the page shows the data file as it is.
  */
 async function listOpen(deps: PrDeps, name: string, log: (line: string) => void): Promise<Response> {
-  if (!usable(deps.config)) return fail(deps, 503, "Pull requests aren't set up on this deployment.");
+  if (!usable(deps.config)) return fail(deps, 503, NOT_SET_UP);
   const config = deps.config;
   const fork = (await demosOf(deps, config)).get(name);
   if (!fork) return fail(deps, 404, `${name} isn't a demo graveyard with pull requests.`);
@@ -169,7 +172,7 @@ async function listOpen(deps: PrDeps, name: string, log: (line: string) => void)
   try {
     graveyard = await deps.readGraveyard(name);
   } catch {
-    return fail(deps, 503, "The server can't read this demo's graveyard right now.");
+    return fail(deps, 503, NO_GRAVEYARD);
   }
   // Development without a token: the pull requests this server made up, all open.
   if (config.token === undefined) {

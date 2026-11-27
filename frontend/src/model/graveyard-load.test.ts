@@ -87,7 +87,7 @@ describe('parseGraveyardName', () => {
   ])('rejects %s, with a message and no name', (_label, search) => {
     const result = parseGraveyardName(search);
     expect(result?.ok).toBe(false);
-    if (result && !result.ok) expect(result.message).toContain('is not allowed');
+    if (result && !result.ok) expect(result.message).toContain("can't be a graveyard name");
   });
 
   it('shortens a very long name in the message', () => {
@@ -117,7 +117,7 @@ describe('routeFromAddress', () => {
     expect(routeFromAddress('?graveyard=demo.oikosledger')).toEqual({ kind: 'demo', name: 'demo.oikosledger' });
     const bad = routeFromAddress('?graveyard=..%2Fsecret');
     expect(bad.kind).toBe('bad-name');
-    if (bad.kind === 'bad-name') expect(bad.message).toContain('is not allowed');
+    if (bad.kind === 'bad-name') expect(bad.message).toContain("can't be a graveyard name");
   });
 
   it('goes to a made-up graveyard only when the build passes a count, and a graveyard name wins over it', () => {
@@ -197,7 +197,7 @@ describe('checkGraveyardData', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.kind).toBe('not-a-graveyard');
-      expect(result.message).toContain('not a graveyard file');
+      expect(result.message).toContain("doesn't look like a graveyard");
     }
   });
 
@@ -274,7 +274,7 @@ describe('checkGraveyardData', () => {
       if (!result.ok) {
         expect(result.kind).toBe('invalid');
         expect(result.details).toEqual(['files[0].folder "nowhere" is not in the folder list']);
-        expect(result.message).toContain('1 problem found');
+        expect(result.message).toContain('has 1 problem.');
       }
     });
 
@@ -292,7 +292,7 @@ describe('checkGraveyardData', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) {
         expect(result.details).toHaveLength(5);
-        expect(result.message).toContain('20 problems found, the first 5 are shown');
+        expect(result.message).toContain('has 20 problems (the first 5 are below)');
       }
     });
   });

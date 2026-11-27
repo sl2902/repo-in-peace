@@ -78,7 +78,7 @@ test('a held Resurrect: it shivers while waiting, then screams, rises and fades,
 test('a refused Resurrect: the shiver stops, it stays a ghost, and the panel shows the error', async ({ page }) => {
   const ghost = spatialql.ghosts[1]!;
   await openScene(page);
-  const message = 'This demo has 50 open Repo In Peace pull requests, the most it allows.';
+  const message = 'This graveyard is fully booked: 50 pull requests are open, the most it allows. Fresh plots open after the next reset, so try again later.';
   await holdPost(page, 1200, message);
   await confirmResurrect(page, ghost.path);
   await expect.poll(() => wait(page, ghost.path), { timeout: 1500 }).toBe(1);

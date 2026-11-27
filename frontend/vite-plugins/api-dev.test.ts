@@ -46,7 +46,7 @@ describe('the dev plugin', () => {
     const base = await serve();
     const config = (await (await fetch(`${base}/api/pr`)).json()) as { available: boolean; fake: boolean; demos: Record<string, { repo: string }> };
     expect(config).toMatchObject({ available: true, fake: true });
-    expect(Object.keys(config.demos).sort()).toEqual(['demo.oikosledger', 'demo.spatialql']);
+    expect(Object.keys(config.demos).sort()).toEqual(['demo.oikosledger', 'demo.repoinpeace', 'demo.spatialql']);
     expect(config.demos['demo.spatialql']!.repo).toBe('repo-in-peace-demo/spatialql');
 
     const g = (await graveyardReader().read('demo.spatialql'));
