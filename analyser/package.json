@@ -1,6 +1,6 @@
 {
   "name": "repo-in-peace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turns a local git clone of a JavaScript or TypeScript repository into a graveyard data file for Repo In Peace, the haunted 3D graveyard of your code.",
   "keywords": [
     "dead-code",
