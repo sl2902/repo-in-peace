@@ -53,10 +53,17 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]
     await page.getByRole('button', { name: /^repo-in-peace/ }).click(); // the stats panel
     await page.waitForTimeout(300);
     expect(await panelsOver()).toEqual([]);
+    // The details, measured on both sides (which side it takes depends on where the grave is on screen, so both are forced).
     await page.evaluate(() => window.repoInPeace!.select({ kind: 'file', path: 'frontend/scripts/make-brand.mjs' }));
     await expect(page.locator('.detail')).toBeVisible();
-    await page.waitForTimeout(300);
-    expect(await panelsOver()).toEqual([]);
+    for (const side of ['left', 'right'] as const) {
+      await page.evaluate((s) => {
+        const d = document.querySelector('.detail')!;
+        d.classList.remove('detail-left', 'detail-right');
+        d.classList.add(`detail-${s}`);
+      }, side);
+      expect(await panelsOver(), `details on the ${side}`).toEqual([]);
+    }
 
     // The tour's controls sit centred, directly below the band.
     const controls = (await page.locator('.tour-controls').boundingBox())!;

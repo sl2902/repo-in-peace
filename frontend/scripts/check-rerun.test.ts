@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { Graveyard } from '@shared/graveyard-schema';
 import { compare } from './check-rerun';
 
-const committed = (): Graveyard => JSON.parse(readFileSync(new URL('../public/graveyards/demo.repoinpeace.graveyard.json', import.meta.url), 'utf8')) as Graveyard;
-/** What the re-run should give: the history start recorded, and bin.ts used. */
-const expected = (): Graveyard => {
-  const g = committed();
-  g.meta.historyStartDate = '2026-10-31T20:31:34.000Z';
+/** The committed file is the re-run: bin.ts used, the history start recorded. */
+const expected = (): Graveyard => JSON.parse(readFileSync(new URL('../public/graveyards/demo.repoinpeace.graveyard.json', import.meta.url), 'utf8')) as Graveyard;
+/** The file before the re-run, as it was: bin.ts unused, no history start. */
+const committed = (): Graveyard => {
+  const g = expected();
+  delete g.meta.historyStartDate;
   const bin = g.files.find((f) => f.path === 'analyser/src/bin.ts')!;
-  bin.unused = false;
-  bin.decayScore = 0.1;
+  bin.unused = true;
+  bin.decayScore = 0.6;
   return g;
 };
 

@@ -22,8 +22,8 @@ html.touring .scene {
   bottom: var(--tour-bottom);
   transform: translateX(-50%);
   /* 60% of the width at most, and clear of the side panels (the list and stats on the left, the legend and the details on the
-     right, about 22rem each with their margins). */
-  width: min(60vw, calc(100vw - 44rem));
+     right: the details are 340 px from 1rem, so 23rem each side with a little room). */
+  width: min(60vw, calc(100vw - 46rem));
   z-index: 30;
   display: flex;
   flex-direction: column;

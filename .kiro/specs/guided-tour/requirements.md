@@ -29,7 +29,7 @@ The tour runs in one graveyard, `demo.repoinpeace` (Repo In Peace itself, at sna
 6. **resurrect:** fly to the ghost `frontend/src/ui/useGraveyardLoad.ts`, Resurrect: it shivers, rises screaming, the new stone forms, and the result shot shows it.
 7. **end:** back to the overview; the end card.
 
-The tour SHALL never visit, select or act on `analyser/src/bin.ts` (a known Knip miss: it is the npx entry, shown cracked).
+The tour SHALL never visit, select or act on `analyser/src/bin.ts` (the npx entry; it was a known Knip miss, shown cracked, until the per-folder Knip config fixed it, and the tour still leaves it alone).
 
 ## 4. Bury and Resurrect in the tour
 0. During the tour its graves SHALL start in their snapshot state, ignoring any open pull request (found on load, or opened earlier in the session); the live state SHALL be shown again when the tour ends or is exited.

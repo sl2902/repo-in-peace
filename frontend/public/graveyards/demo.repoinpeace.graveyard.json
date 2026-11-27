@@ -12,6 +12,7 @@
       "hotCommits": 10,
       "hotWindowDays": 30
     },
+    "historyStartDate": "2026-10-31T20:31:34.000Z",
     "eulogyModel": "qwen2.5:7b"
   },
   "folders": [
@@ -254,12 +255,12 @@
       "lastCommitDate": "2026-11-25T13:18:10.000Z",
       "lastCommitAuthor": "sl2902",
       "recentCommits": 1,
-      "unused": true,
-      "decayScore": 0.6,
+      "unused": false,
+      "decayScore": 0,
       "decayState": "fresh",
       "hot": false,
       "importedBy": [],
-      "eulogy": "Knip finds nothing that imports bin.ts, so it is cracked here. Yet the build bundles it into npx repo-in-peace, and every run of that command starts in it."
+      "eulogy": "Here lies bin.ts, the doorway every npx repo-in-peace run walks through. It hands the work to the CLI and passes back how it ended."
     },
     {
       "path": "analyser/src/cli-args.test.ts",

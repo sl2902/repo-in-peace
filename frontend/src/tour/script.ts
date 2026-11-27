@@ -53,7 +53,7 @@ export const GRAVES = {
 export const SEARCH_QUERY = 'sky';
 /** Every grave the tour flies to, selects or acts on: they start in their snapshot state (store/pr-store.ts `stashPrs`). */
 export const TOUR_GRAVES: readonly string[] = Object.values(GRAVES);
-/** Never visited: the npx entry, which Knip can't see and the data shows cracked (docs/backlog.md). */
+/** Never visited: the npx entry (once a Knip miss shown cracked; used since the per-folder Knip config), kept out of the tour. */
 export const NEVER_VISITED: readonly string[] = ['analyser/src/bin.ts'];
 
 function stoneStep(id: string, path: string, legend: FactId, holdS: number): Step {
