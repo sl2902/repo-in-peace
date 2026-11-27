@@ -63,8 +63,8 @@
       "id": "kiro",
       "tour": false,
       "instructions": "A warm, sincere narrator stepping out of the ghost story for a personal note: friendly, grateful, a little lighter. Always clear and easy to understand.",
-      "text": "I'm a data engineer, not a TypeScript developer. Kiro made this possible: specs I reviewed in plain English, steering to keep the rules, a hook that stops Kiro running the full test suite, a reviewer agent for the eulogies, and the GitHub M C P to check the real pull requests.",
-      "caption": "I'm a data engineer, not a TypeScript developer. Kiro made this possible: specs I reviewed in plain English, steering to keep the rules, a hook that stops Kiro running the full test suite, a reviewer agent for the eulogies, and the GitHub MCP to check the real pull requests."
+      "text": "So how did a data engineer build this? I'm a data engineer, not a TypeScript developer. Kiro made this possible: specs I reviewed in plain English, steering to keep the rules, a hook that stops Kiro running the full test suite, a reviewer agent for the eulogies, and the GitHub M C P to check the real pull requests.",
+      "caption": "So how did a data engineer build this? I'm a data engineer, not a TypeScript developer. Kiro made this possible: specs I reviewed in plain English, steering to keep the rules, a hook that stops Kiro running the full test suite, a reviewer agent for the eulogies, and the GitHub MCP to check the real pull requests."
     }
   ]
 }
