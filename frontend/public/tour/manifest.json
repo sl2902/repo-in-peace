@@ -2,38 +2,63 @@
   "steps": {
     "bury": {
       "file": "/tour/bury.mp3",
-      "seconds": 13.656,
-      "hash": "81540f78040066427cbf959f5eda7851dffff6601b5854296c6554a4ceda6fe9"
+      "seconds": 12.408,
+      "hash": "3bf5a9de34f81b12fbad94b93c21e70839374a2953721017e68bf96bb21d9cf4"
     },
     "cracked": {
       "file": "/tour/cracked.mp3",
-      "seconds": 16.512,
-      "hash": "5da3c342321a16833f1779ea54e141547b554c5dad43ae7545a756e4dd8befe5"
+      "seconds": 17.16,
+      "hash": "18761a65019857d5e2e3e66a06c5970835f6fe4d19fd44419913dceae0de6996"
     },
     "end": {
       "file": "/tour/end.mp3",
-      "seconds": 13.656,
-      "hash": "256c6738b15f4471e17beb6e8022f959bf586951b4351aedc405a25f1d3eb9a5"
+      "seconds": 12.168,
+      "hash": "806045ab030ac49c2e8d4e773c83797ebf4c4282ce23284610d7ff88bde0d38e"
+    },
+    "explore": {
+      "file": "/tour/explore.mp3",
+      "seconds": 10.512,
+      "hash": "5301d233470bc3e0cc7ac5a938dd49e8a8ebe69626ac3deee35d75820a38f1a7"
     },
     "idea": {
       "file": "/tour/idea.mp3",
-      "seconds": 20.952,
-      "hash": "cbf3ebbdf9459535abb3f0adfbd73a4ddd0b4561022153db86e6ac07ab6efcfb"
+      "seconds": 24.168,
+      "hash": "28cc5a7efd6ba29c73c6497556f8e6a0838038d3748918923241aaff461b6b14"
     },
     "intro": {
       "file": "/tour/intro.mp3",
-      "seconds": 14.112,
-      "hash": "89d2211b850ba18cf1316fa4d393ae70a88a44aa59dca4ad85897d72e84014cb"
+      "seconds": 15.504,
+      "hash": "f07771cdc28d94d49aea476b14eced0cd2eb719b523654cfa4ef5f8a647020a8"
+    },
+    "kiro": {
+      "file": "/tour/kiro.mp3",
+      "seconds": 18.96,
+      "hash": "53910631c0c559d7bcb2e6b83be99d4f35a733a4411b4406593a1d950fe0f781"
     },
     "resurrect": {
       "file": "/tour/resurrect.mp3",
-      "seconds": 12.456,
-      "hash": "6d734829e3cc8fd122f0de0ae492c0f032086d4be4a31fdbe0e6ee4c6216049d"
+      "seconds": 11.064,
+      "hash": "aa04f398e446d708ee6efd13a0318ede7ec16713c6fa1869bd8447dc89f9586f"
     },
-    "stones": {
-      "file": "/tour/stones.mp3",
-      "seconds": 23.064,
-      "hash": "d3a7460fab405ed4987107facdb64ad001de893c2690e0bee2dcdacd3d6831fe"
+    "stones-ancient": {
+      "file": "/tour/stones-ancient.mp3",
+      "seconds": 4.848,
+      "hash": "948787c5dc816c180dc1e1bbfd37ac1ed196154b0d2c1ecd4d5a403a6bbbf208"
+    },
+    "stones-fresh": {
+      "file": "/tour/stones-fresh.mp3",
+      "seconds": 4.32,
+      "hash": "c3202e13bbc6dca4fdf634135598d555b6123317c515774cc72360043baa066e"
+    },
+    "stones-hot": {
+      "file": "/tour/stones-hot.mp3",
+      "seconds": 8.616,
+      "hash": "839ee10f9ee0db085874e5bf138bc8e9bf4a30670eca031f8e90871250ec551d"
+    },
+    "stones-stale": {
+      "file": "/tour/stones-stale.mp3",
+      "seconds": 3.36,
+      "hash": "7222cc5b06ced3c6fd17d6aa11ad7355538e5b098a83c7a8ecbca223a3b1168e"
     }
   }
 }
