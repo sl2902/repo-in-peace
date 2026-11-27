@@ -25,7 +25,7 @@ export {
   type FactId,
   type GroupId,
 } from '@shared/vocabulary';
-import { FACT_NAMES, USED_RULE, calendarDay, factNameOne, factRule, type FactId } from '@shared/vocabulary';
+import { FACT_NAMES, USED_RULE, calendarDay, factNameOne, factRule, hotSpan, hotSpanText, type FactId } from '@shared/vocabulary';
 
 /** How each fact looks in the scene, for the legend. */
 export const FACT_LOOKS: Record<FactId, string> = {
@@ -60,9 +60,13 @@ export const linesText = (n: number): string => count(n, 'line', 'lines');
 /** "Hot (7 commits)" for a hot file, null otherwise. */
 export const hotText = (file: FileEntry): string | null => (file.hot ? `${FACT_NAMES.hot} (${count(file.recentCommits, 'commit', 'commits')})` : null);
 
-/** The detail panel's Activity row: "Hot: 7 commits in the 30 days before the snapshot", or "Not hot: 1 commit in the 30 days before the snapshot (Hot is 5+)". */
+/**
+ * The detail panel's Activity row: "Hot: 7 commits in the 30 days before the snapshot", or "Not hot: 1 commit in the 30 days before
+ * the snapshot (Hot is 5+)". For a repository younger than the hot window: "Hot: 17 commits since the repository began, 6 days before
+ * the snapshot" (the adaptive hot window, `meta.historyStartDate`).
+ */
 export function hotDetail(file: FileEntry, meta: RepoMeta): string {
-  const commits = `${count(file.recentCommits, 'commit', 'commits')} in the ${count(meta.thresholds.hotWindowDays, 'day', 'days')} before the snapshot`;
+  const commits = `${count(file.recentCommits, 'commit', 'commits')} ${hotSpanText(hotSpan(meta))}`;
   return file.hot ? `${FACT_NAMES.hot}: ${commits}` : `Not hot: ${commits} (${FACT_NAMES.hot} is ${meta.thresholds.hotCommits.toLocaleString('en-US')}+)`;
 }
 

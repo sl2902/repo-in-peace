@@ -1,3 +1,4 @@
+import { hotSpan } from '@shared/vocabulary';
 import type { RepoMeta } from '@shared/graveyard-schema';
 import { snapshotDay } from './legend';
 import type { Stats } from './stats';
@@ -65,7 +66,7 @@ export function statsLayout(stats: Stats, meta: RepoMeta): StatsLayout {
       id: group.id,
       title: group.title,
       about: group.about,
-      rows: group.facts.map((fact) => ({ id: STAT_OF[fact], label: FACT_NAMES[fact], value: stats[STAT_OF[fact]], rule: factRule(fact, meta.thresholds) })),
+      rows: group.facts.map((fact) => ({ id: STAT_OF[fact], label: FACT_NAMES[fact], value: stats[STAT_OF[fact]], rule: factRule(fact, meta.thresholds, hotSpan(meta)) })),
     })),
   };
 }

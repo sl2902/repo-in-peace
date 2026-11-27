@@ -50,6 +50,8 @@ export interface HistoryResult {
   /** In discovery order. The caller sorts. */
   ghosts: RawGhost[];
   people: People;
+  /** The earliest committer date in the history read (the repository's first commit), ISO 8601; null with no commits. */
+  firstCommitDate: string | null;
 }
 
 export class HistoryError extends Error {
@@ -83,11 +85,17 @@ export function analyseHistory(input: HistoryInput): HistoryResult {
 
   const names = new Set<string>();
   const emails = new Set<string>();
+  let firstMs = Number.POSITIVE_INFINITY;
+  let firstDate: string | null = null;
 
   for (const commit of commits) {
     if (commit.author.trim() !== '') names.add(commit.author.trim());
     if (commit.authorEmail.trim() !== '') emails.add(commit.authorEmail.trim());
     const commitMs = Date.parse(commit.date);
+    if (commitMs < firstMs) {
+      firstMs = commitMs;
+      firstDate = commit.date;
+    }
     const inWindow = commitMs > windowStartMs && commitMs <= snapshotMs;
 
     const touchedFiles = new Set<string>();
@@ -172,5 +180,5 @@ export function analyseHistory(input: HistoryInput): HistoryResult {
     });
   }
 
-  return { perFile, ghosts, people: { names, emails } };
+  return { perFile, ghosts, people: { names, emails }, firstCommitDate: firstDate };
 }

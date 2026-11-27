@@ -125,6 +125,17 @@ describe('validateGraveyard', () => {
     });
   });
 
+  describe('historyStartDate (adaptive hot window)', () => {
+    it('is optional, and accepted as a UTC date not after the snapshot', () => {
+      expect(errorsAfter(() => {})).toEqual([]);
+      expect(errorsAfter((g) => (g.meta.historyStartDate = '2026-02-24T09:00:00.000Z'))).toEqual([]);
+    });
+    it('rejects a bad date, and one after the snapshot', () => {
+      expect(errorsAfter((g) => (g.meta.historyStartDate = 'last week'))).toEqual(['meta.historyStartDate must be an ISO 8601 UTC date when present']);
+      expect(errorsAfter((g) => (g.meta.historyStartDate = '2026-03-02T00:00:00.000Z'))).toEqual(['meta.historyStartDate must not be after meta.snapshotDate']);
+    });
+  });
+
   describe('thresholds', () => {
     it('is part of the metadata, and the schema version is 2', () => {
       expect(SCHEMA_VERSION).toBe(2);

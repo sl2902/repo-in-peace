@@ -96,6 +96,15 @@ describe('P11: the hover line', () => {
     expect(hotText({ hot: false, recentCommits: 9 } as FileEntry)).toBeNull();
     expect(hotDetail({ hot: false, recentCommits: 1 } as FileEntry, metaOf({ staleAfterDays: 1, ancientAfterDays: 2, decayCapDays: 4, hotCommits: 5, hotWindowDays: 30 }))).toBe('Not hot: 1 commit in the 30 days before the snapshot (Hot is 5+)');
   });
+
+  it('the adaptive hot window: a repository younger than the window says its commits are since it began; an older one keeps the window', () => {
+    const t = { staleAfterDays: 1, ancientAfterDays: 3, decayCapDays: 6, hotCommits: 10, hotWindowDays: 30 };
+    const young: RepoMeta = { ...metaOf(t), historyStartDate: iso(SNAPSHOT - 6 * MS_PER_DAY) };
+    const old: RepoMeta = { ...metaOf(t), historyStartDate: iso(SNAPSHOT - 400 * MS_PER_DAY) };
+    expect(hotDetail({ hot: true, recentCommits: 17 } as FileEntry, young)).toBe('Hot: 17 commits since the repository began, 6 days before the snapshot');
+    expect(hotDetail({ hot: false, recentCommits: 1 } as FileEntry, young)).toBe('Not hot: 1 commit since the repository began, 6 days before the snapshot (Hot is 10+)');
+    expect(hotDetail({ hot: true, recentCommits: 17 } as FileEntry, old)).toBe('Hot: 17 commits in the 30 days before the snapshot');
+  });
 });
 
 describe('P12: dates in UTC', () => {

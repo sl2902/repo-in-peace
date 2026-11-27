@@ -306,3 +306,22 @@ describe('--eulogies-from (importers spec, task 8)', () => {
     expect(USAGE).toContain('--eulogies-from <file>');
   });
 });
+
+describe('--knip-config per folder', () => {
+  it('one file applies to every folder; <folder>=<file> to that --knip-dir folder only', () => {
+    expect(parse('repo', '--knip-config', 'k.json')).toMatchObject({ kind: 'run', options: { knipConfigPath: 'k.json' } });
+    const r = parse('repo', '--knip-dir', 'frontend', '--knip-dir', 'analyser', '--knip-config', 'analyser=knip.analyser.json', '--knip-config', './frontend/=k.f.json');
+    expect(r).toMatchObject({ kind: 'run', options: { knipConfigs: { analyser: 'knip.analyser.json', frontend: 'k.f.json' } } });
+    expect(r.kind === 'run' ? r.options : {}).not.toHaveProperty('knipConfigPath');
+  });
+  it('refuses a folder that is not a --knip-dir, a folder named twice, an empty part, and mixing the two forms', () => {
+    const problem = (...a: string[]) => { const r = parse('repo', ...a); return r.kind === 'usage-error' ? r.message : null; };
+    expect(problem('--knip-dir', 'frontend', '--knip-config', 'analyser=k.json')).toMatch(/not one of the --knip-dir folders/);
+    expect(problem('--knip-config', 'analyser=k.json')).toMatch(/not one of the --knip-dir folders/);
+    expect(problem('--knip-dir', 'a', '--knip-config', 'a=x.json', '--knip-config', 'a=y.json')).toMatch(/twice/);
+    expect(problem('--knip-dir', 'a', '--knip-config', 'a=')).toMatch(/needs a folder inside the clone and a file/);
+    expect(problem('--knip-dir', 'a', '--knip-config', '../a=x.json')).toMatch(/needs a folder inside the clone/);
+    expect(problem('--knip-dir', 'a', '--knip-config', 'k.json', '--knip-config', 'a=x.json')).toMatch(/not both/);
+    expect(problem('--knip-config', 'k.json', '--knip-config', 'l.json')).toMatch(/not both or two files/);
+  });
+});

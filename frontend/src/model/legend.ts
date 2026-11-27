@@ -1,3 +1,4 @@
+import { hotSpan } from '@shared/vocabulary';
 import type { RepoMeta } from '@shared/graveyard-schema';
 import { FACT_GROUPS, FACT_LOOKS, FACT_NAMES, INDEPENDENCE_NOTE, factRuleSentence, type FactId, type GroupId } from './grave-facts';
 
@@ -44,7 +45,7 @@ export function buildLegend(meta: RepoMeta): Legend {
     id: group.id,
     title: group.title,
     ...(group.id === 'age' ? { note: `When the file last changed, before the snapshot. ${INDEPENDENCE_NOTE}` } : {}),
-    entries: group.facts.map((id) => ({ id, title: FACT_NAMES[id], text: `${sentence(FACT_LOOKS[id])} ${factRuleSentence(id, t)}` })),
+    entries: group.facts.map((id) => ({ id, title: FACT_NAMES[id], text: `${sentence(FACT_LOOKS[id])} ${factRuleSentence(id, t, hotSpan(meta))}` })),
   }));
   groups.push({ id: 'layout', title: 'Layout', entries: [{ id: 'floor', title: 'Darker ground', text: 'A folder nested deeper.' }] });
   return { snapshotLine: `Ages are measured from the snapshot: ${snapshotDay(meta)}.`, groups };

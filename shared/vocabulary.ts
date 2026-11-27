@@ -1,4 +1,4 @@
-import type { FileEntry, Thresholds } from './graveyard-schema.js';
+import type { FileEntry, RepoMeta, Thresholds } from './graveyard-schema.js';
 
 /**
  * The one vocabulary of Repo In Peace: the names and rules for a grave's states, flags and ghosts, the same everywhere. The frontend's
@@ -56,7 +56,7 @@ const n = (count: number, one: string, many: string): string => `${count.toLocal
  * "nothing in the project imports it (Knip)", "5+ commits in the 30 days before the snapshot", "deleted files". The analyser's rule: fresh under
  * `staleAfterDays`, stale from it up to and including `ancientAfterDays`, ancient above that.
  */
-export function factRule(id: FactId, t: Thresholds): string {
+export function factRule(id: FactId, t: Thresholds, span: HotSpan = { kind: 'window', days: t.hotWindowDays }): string {
   switch (id) {
     case 'fresh':
       return `under ${n(t.staleAfterDays, 'day', 'days')}`;
@@ -67,15 +67,34 @@ export function factRule(id: FactId, t: Thresholds): string {
     case 'unused':
       return 'nothing in the project imports it (Knip)';
     case 'hot':
-      return `${t.hotCommits.toLocaleString('en-US')}+ ${t.hotCommits === 1 ? 'commit' : 'commits'} in the ${n(t.hotWindowDays, 'day', 'days')} before the snapshot`;
+      return `${t.hotCommits.toLocaleString('en-US')}+ ${t.hotCommits === 1 ? 'commit' : 'commits'} ${hotSpanText(span)}`;
     case 'ghost':
       return 'deleted files';
   }
 }
 
+/**
+ * What `recentCommits` counts over (the hot window, adaptive): the window's days before the snapshot, or, when the repository is
+ * younger than the window (`meta.historyStartDate`), its whole history, which began `days` before the snapshot (at least 1).
+ */
+export type HotSpan = { kind: 'window'; days: number } | { kind: 'history'; days: number };
+const DAY_MS = 86_400_000;
+export function hotSpan(meta: Pick<RepoMeta, 'thresholds' | 'snapshotDate' | 'historyStartDate'>): HotSpan {
+  const window: HotSpan = { kind: 'window', days: meta.thresholds.hotWindowDays };
+  if (meta.historyStartDate === undefined) return window;
+  const snapshot = Date.parse(meta.snapshotDate);
+  const start = Date.parse(meta.historyStartDate);
+  if (Number.isNaN(snapshot) || Number.isNaN(start) || start <= snapshot - meta.thresholds.hotWindowDays * DAY_MS) return window;
+  return { kind: 'history', days: Math.max(1, Math.round((snapshot - start) / DAY_MS)) };
+}
+/** "in the 30 days before the snapshot", or "since the repository began, 6 days before the snapshot". */
+export function hotSpanText(span: HotSpan): string {
+  return span.kind === 'window' ? `in the ${n(span.days, 'day', 'days')} before the snapshot` : `since the repository began, ${n(span.days, 'day', 'days')} before the snapshot`;
+}
+
 /** The rule as a sentence: "Last changed 21–45 days before the snapshot." for an age; "Nothing imports it (Knip)." and so on. */
-export function factRuleSentence(id: FactId, t: Thresholds): string {
-  const rule = factRule(id, t);
+export function factRuleSentence(id: FactId, t: Thresholds, span?: HotSpan): string {
+  const rule = factRule(id, t, span);
   if (id === 'fresh' || id === 'stale' || id === 'ancient') return `Last changed ${rule} before the snapshot.`;
   return `${rule.charAt(0).toUpperCase()}${rule.slice(1)}.`;
 }

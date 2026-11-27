@@ -32,7 +32,8 @@ Progress and warnings go to stderr. Stdout stays empty.
 | --- | --- | --- |
 | `--out <file>` | Output file. | `<repo-name>.graveyard.json` in the current directory |
 | `--analysed-at <timestamp>` | Analysis time, ISO 8601 with `Z` or an offset. Fix it to get byte-identical output across runs. | now |
-| `--knip-config <file>` | Knip configuration to use instead of the clone's own. | the clone's own |
+| `--knip-config <file>` | Knip configuration to use instead of the clone's own, in every Knip folder. | the clone's own |
+| `--knip-config <folder>=<file>` | A Knip configuration for one `--knip-dir` folder only; repeat for others. The other folders keep their own. | |
 | `--knip-dir <folder>` | Run Knip in this folder of the clone instead of the clone root. Repeat for several folders. Each needs a `package.json`. | the clone root |
 | `--stale-after <days>` | Fresh below this many days since the last commit; stale from here on. | 90 |
 | `--ancient-after <days>` | Ancient after this many days. Must be greater than `--stale-after`. | 360 |
@@ -54,7 +55,7 @@ All times are measured from the **snapshot commit date** (the date of `HEAD`), n
 - **Stale:** `--stale-after ≤ age ≤ --ancient-after`
 - **Ancient:** `age > --ancient-after`
 - **Decay score** (0 to 1, 4 decimals): `0.4 × min(age, cap) / cap`, plus `0.6` when Knip flags the file unused. `cap` is `2 × --ancient-after` (720 by default). An unused file therefore always outranks a used one. The 0.4 and 0.6 are fixed.
-- **Hot:** at least `--hot-commits` commits in the `--hot-window` days before the snapshot.
+- **Hot:** at least `--hot-commits` commits in the `--hot-window` days before the snapshot. When the repository's first commit is more recent than the window, that is every commit since it began: the data records the start as `meta.historyStartDate`, and the app says "N commits since the repository began, D days before the snapshot (Hot is X+)".
 
 The edges are not symmetric: a file is stale *from* the stale limit and ancient only *after* the ancient limit, so with the defaults 89 days is fresh, 90 and 360 are stale, and 361 is ancient.
 
@@ -67,7 +68,7 @@ The file records what it was made with:
   "thresholds": { "staleAfterDays": 90, "ancientAfterDays": 360, "decayCapDays": 720, "hotCommits": 5, "hotWindowDays": 30 } }
 ```
 
-`recentCommits` on each file counts commits in the hot window before the snapshot, which is 30 days unless you change `--hot-window`. (Schema version 1 called it `commitsLast30Days`.)
+`recentCommits` on each file counts commits in the hot window before the snapshot, which is 30 days unless you change `--hot-window` (the whole history for a repository younger than the window; `meta.historyStartDate` is then set). (Schema version 1 called it `commitsLast30Days`.)
 
 At very large thresholds (a decay cap above 2000 days, that is `--ancient-after` above 1000), neighbouring days can share a score, because scores are rounded to 4 decimals. A score never decreases as a file ages.
 

@@ -1,7 +1,7 @@
 /**
  * Command-line arguments. Pure: the clock is passed in, so tests need no real time.
  *
- *   analyse <repo-path> [--out <file>] [--analysed-at <ISO timestamp>] [--knip-config <file>] [--knip-dir <folder>]...
+ *   analyse <repo-path> [--out <file>] [--analysed-at <ISO timestamp>] [--knip-config [<folder>=]<file>]... [--knip-dir <folder>]...
  *           [--stale-after <days>] [--ancient-after <days>] [--hot-commits <n>] [--hot-window <days>]
  *           [--eulogies --eulogy-model <name> [--ollama-url <url>] [--eulogy-concurrency <n>] [--eulogy-cache <file>]]
  *           [--eulogies-from <file>]
@@ -20,6 +20,8 @@ export interface CliOptions {
   /** ISO 8601 UTC. */
   analysedAt: string;
   knipConfigPath?: string;
+  /** A Knip config for one --knip-dir folder each (`--knip-config <folder>=<file>`), by normalised folder. Never with `knipConfigPath`. */
+  knipConfigs?: Record<string, string>;
   /** Folders to run Knip in, normalised, "" for the clone root. Absent: the clone root. */
   knipDirs?: string[];
   /** Decay thresholds. Absent when no threshold flag was given: the defaults apply. */
@@ -81,7 +83,11 @@ Options:
   --analysed-at <timestamp> Analysis time, ISO 8601 with Z or an offset
                             (for example 2026-03-01T12:00:00Z). Default: now.
                             Fix it to get byte-identical output across runs.
-  --knip-config <file>      Knip configuration to use instead of the clone's own.
+  --knip-config <file>      Knip configuration to use instead of the clone's own,
+                            in every folder Knip runs in.
+  --knip-config <folder>=<file>
+                            A Knip configuration for one --knip-dir folder only
+                            (repeat for others); the other folders keep their own.
   --knip-dir <folder>       Run Knip in this folder of the clone instead of the clone
                             root, for repositories whose JS/TS lives in a subfolder
                             (it needs a package.json). Repeat for several folders.
@@ -158,7 +164,7 @@ export function parseCliArgs(argv: readonly string[], now: () => string): Parsed
       options: {
         out: { type: 'string' },
         'analysed-at': { type: 'string' },
-        'knip-config': { type: 'string' },
+        'knip-config': { type: 'string', multiple: true },
         'knip-dir': { type: 'string', multiple: true },
         'stale-after': { type: 'string' },
         'ancient-after': { type: 'string' },
@@ -214,6 +220,27 @@ export function parseCliArgs(argv: readonly string[], now: () => string): Parsed
     }
   }
 
+  // --knip-config: one file for every folder, or <folder>=<file> for named --knip-dir folders (repeatable), never both.
+  let knipConfigPath: string | undefined;
+  let knipConfigs: Record<string, string> | undefined;
+  for (const raw of values['knip-config'] ?? []) {
+    const at = raw.indexOf('=');
+    if (at < 0) {
+      if (knipConfigPath !== undefined || knipConfigs !== undefined) return { kind: 'usage-error', message: '--knip-config takes one file for every folder, or <folder>=<file> for each folder, not both or two files.' };
+      if (raw.trim() === '') return { kind: 'usage-error', message: '--knip-config needs a file.' };
+      knipConfigPath = raw;
+      continue;
+    }
+    if (knipConfigPath !== undefined) return { kind: 'usage-error', message: '--knip-config takes one file for every folder, or <folder>=<file> for each folder, not both or two files.' };
+    const folder = normaliseKnipDir(raw.slice(0, at));
+    const file = raw.slice(at + 1);
+    if (folder === undefined || folder === '' || file.trim() === '') return { kind: 'usage-error', message: `--knip-config <folder>=<file> needs a folder inside the clone and a file (got "${raw}").` };
+    if (knipDirs === undefined || !knipDirs.includes(folder)) return { kind: 'usage-error', message: `--knip-config ${raw}: "${folder}" is not one of the --knip-dir folders.` };
+    knipConfigs ??= {};
+    if (knipConfigs[folder] !== undefined) return { kind: 'usage-error', message: `--knip-config names "${folder}" twice.` };
+    knipConfigs[folder] = file;
+  }
+
   const thresholdFlags = {
     staleAfter: values['stale-after'],
     ancientAfter: values['ancient-after'],
@@ -242,7 +269,8 @@ export function parseCliArgs(argv: readonly string[], now: () => string): Parsed
   if (thresholds !== undefined) options.thresholds = thresholds;
   if (knipDirs !== undefined) options.knipDirs = knipDirs;
   if (values.out !== undefined) options.outPath = values.out;
-  if (values['knip-config'] !== undefined) options.knipConfigPath = values['knip-config'];
+  if (knipConfigPath !== undefined) options.knipConfigPath = knipConfigPath;
+  if (knipConfigs !== undefined) options.knipConfigs = knipConfigs;
   return { kind: 'run', options };
 }
 

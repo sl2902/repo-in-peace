@@ -21,6 +21,8 @@ export function toJson(graveyard: Graveyard): string {
         hotCommits: meta.thresholds.hotCommits,
         hotWindowDays: meta.thresholds.hotWindowDays,
       },
+      // Only for a repository younger than the hot window, so other output is byte-identical to before.
+      ...(meta.historyStartDate === undefined ? {} : { historyStartDate: meta.historyStartDate }),
       // Written only when the analyser ran with --eulogies, so the output without it is byte-identical to before.
       ...(meta.eulogyModel === undefined ? {} : { eulogyModel: meta.eulogyModel }),
     },

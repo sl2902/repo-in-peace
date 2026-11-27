@@ -76,6 +76,7 @@ npx repo-in-peace <repo-path> --out <name>.graveyard.json [options]
 
   --knip-dir <folder>        the JS/TS is in a subfolder with its own package.json (repeat for several)
   --knip-config <file>       a Knip config to use instead of the clone's own
+  --knip-config <dir>=<file> a Knip config for one --knip-dir folder only (repeatable)
   --stale-after <days>       fresh below this many days since the last commit (default 90)
   --ancient-after <days>     ancient after this many days (default 360)
   --hot-commits <n>          hot with this many commits in the hot window (default 5)

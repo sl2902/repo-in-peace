@@ -42,8 +42,10 @@ export interface PipelineOptions {
   outPath?: string;
   /** ISO 8601 UTC. The only clock-derived value; read once by the CLI. */
   analysedAt: string;
-  /** Knip config file to use instead of the clone's own. */
+  /** Knip config file to use instead of the clone's own, in every Knip folder. */
   knipConfigPath?: string;
+  /** A Knip config for single Knip folders, by folder ("" never): these folders use it, the others `knipConfigPath` or their own. */
+  knipConfigs?: Readonly<Record<string, string>>;
   /**
    * Folders of the clone to run Knip in, normalised, "" for the clone root.
    * Default: the clone root only. Each needs a package.json.
@@ -95,6 +97,13 @@ export async function runPipeline(
   if (knipConfigPath !== undefined && !(await isFile(knipConfigPath))) {
     throw new AnalyserError(`Knip config file "${options.knipConfigPath}" does not exist`);
   }
+  const folderConfigs = new Map<string, string>();
+  for (const [dir, file] of Object.entries(options.knipConfigs ?? {})) {
+    const path = resolve(options.cwd, file);
+    if (!(await isFile(path))) throw new AnalyserError(`Knip config file "${file}" (for ${dir}) does not exist`);
+    folderConfigs.set(dir, path);
+  }
+  const configFor = (dir: string): string | undefined => folderConfigs.get(dir) ?? knipConfigPath;
 
   if (options.eulogies !== undefined && options.eulogiesFrom !== undefined) {
     throw new AnalyserError('--eulogies and --eulogies-from both set the eulogies. Use one of them.');
@@ -161,7 +170,8 @@ export async function runPipeline(
     const blobSha = packageJsonBlobs.get(packageJsonPath);
     const packageJsonText = blobSha === undefined ? undefined : packageJsonTexts.get(blobSha);
 
-    if (knipConfigPath === undefined && !hasKnipConfig(relativeToKnipDir(dir, treePaths), packageJsonText)) {
+    const configPath = configFor(dir);
+    if (configPath === undefined && !hasKnipConfig(relativeToKnipDir(dir, treePaths), packageJsonText)) {
       const subject = dir === '' ? 'this repository' : describeKnipDir(dir);
       log(
         `Warning: ${subject} has no Knip configuration (knip.json, knip.ts, a "knip" key in package.json, ...). ` +
@@ -171,7 +181,7 @@ export async function runPipeline(
     }
 
     log(dir === '' ? 'Running Knip (unused files)' : `Running Knip (unused files) in ${describeKnipDir(dir)}`);
-    const result = await deps.runKnip({ clonePath: join(repo.root, dir), configPath: knipConfigPath });
+    const result = await deps.runKnip({ clonePath: join(repo.root, dir), configPath });
     for (const path of prefixKnipPaths(dir, readKnipResult(result, dir))) unused.add(path);
   }
 
@@ -198,6 +208,7 @@ export async function runPipeline(
       files: sourceFiles.map((f) => ({ path: f.path, linesOfCode: linesByBlob.get(f.blobSha) ?? 0 })),
       history: history.perFile,
       unused,
+      firstCommitDate: history.firstCommitDate,
       ghosts: history.ghosts,
     }),
   );

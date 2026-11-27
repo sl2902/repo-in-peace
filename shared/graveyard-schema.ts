@@ -41,6 +41,12 @@ export interface RepoMeta {
   schemaVersion: number;
   /** The decay thresholds the analyser ran with. */
   thresholds: Thresholds;
+  /**
+   * Committer date of the repository's first commit, ISO 8601 UTC. Written only when it is less than `thresholds.hotWindowDays`
+   * before the snapshot: the repository is younger than the hot window, so `recentCommits` counts its whole history and is worded
+   * that way ("since the repository began"). Absent otherwise, and in older files.
+   */
+  historyStartDate?: string;
   /** The local model that wrote the eulogies (Ollama), present only when the analyser ran with --eulogies. */
   eulogyModel?: string;
 }
@@ -61,7 +67,8 @@ export interface FileEntry {
   lastCommitDate: string;
   lastCommitAuthor: string;
   /**
-   * Commits in the hot window before the snapshot date: `meta.thresholds.hotWindowDays` days, 30 by default.
+   * Commits in the hot window before the snapshot date: `meta.thresholds.hotWindowDays` days, 30 by default. When the repository
+   * is younger than the window (`meta.historyStartDate` set), that is every commit since it began.
    * (Version 1 called this `commitsLast30Days`; the window was fixed at 30 days.)
    */
   recentCommits: number;
@@ -70,7 +77,7 @@ export interface FileEntry {
   /** 0 to 1, rounded to 4 decimals. */
   decayScore: number;
   decayState: DecayState;
-  /** Many commits in the 30 days before the snapshot. */
+  /** `thresholds.hotCommits` or more commits in the hot window (the whole history when the repository is younger than it). */
   hot: boolean;
   /**
    * The analysed files that import this one, sorted by path; `typeOnly` when every import from that file is type-only (importers
@@ -157,6 +164,11 @@ function checkMeta(meta: unknown, fail: Fail): void {
     fail(`meta.schemaVersion must be ${SCHEMA_VERSION}`);
   }
   checkThresholds(meta['thresholds'], fail);
+  if ('historyStartDate' in meta) {
+    const start = meta['historyStartDate'];
+    if (!isIsoUtc(start)) fail('meta.historyStartDate must be an ISO 8601 UTC date when present');
+    else if (isIsoUtc(meta['snapshotDate']) && Date.parse(start as string) > Date.parse(meta['snapshotDate'] as string)) fail('meta.historyStartDate must not be after meta.snapshotDate');
+  }
   if ('eulogyModel' in meta && !isNonEmptyString(meta['eulogyModel'])) fail('meta.eulogyModel must be a non-empty string when present');
 }
 

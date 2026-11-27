@@ -442,6 +442,21 @@ const polyglot = build([
 describe('Knip folders (--knip-dir)', () => {
   const realRoot = realpathSync(polyglot.dir);
 
+  it('--knip-config <folder>=<file>: that folder runs with that config, the others with none (their own)', async () => {
+    const out = tempDir();
+    writeFileSync(join(out, 'knip.app.json'), '{}');
+    const h = harness(knipOk());
+    await runPipeline(optionsFor(polyglot, out, { knipDirs: ['app', 'tools/web'], knipConfigs: { app: 'knip.app.json' } }), h.deps);
+    const byFolder = Object.fromEntries(h.knipCalls.map((c) => [c.clonePath.slice(realRoot.length + 1), c.configPath]));
+    expect(byFolder).toEqual({ app: join(out, 'knip.app.json'), 'tools/web': undefined });
+  });
+
+  it('a folder config that does not exist stops the run before Knip', async () => {
+    const h = harness(knipOk());
+    await expect(runPipeline(optionsFor(polyglot, tempDir(), { knipDirs: ['app'], knipConfigs: { app: 'nope.json' } }), h.deps)).rejects.toThrow(/"nope.json" \(for app\) does not exist/);
+    expect(h.knipCalls).toHaveLength(0);
+  });
+
   it('stops before running Knip when the clone root has no package.json, listing every folder that has one', async () => {
     const out = tempDir();
     const h = harness(knipOk());

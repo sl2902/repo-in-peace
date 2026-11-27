@@ -401,3 +401,21 @@ describe('commit subjects and the people in the history (eulogies spec)', () => 
   });
 });
 
+
+describe('the adaptive hot window: the first commit', () => {
+  it('a repository younger than the window: every commit counts, and the first commit is reported', () => {
+    const commits = linear({ at: ago(6), changes: [add('a.ts')] }, { at: ago(3), changes: [modify('a.ts')] }, { at: ago(1), changes: [modify('a.ts')] });
+    const r = run(commits, 'a.ts');
+    expect(r.perFile.get('a.ts')!.recentCommits).toBe(3);
+    expect(r.firstCommitDate).toBe(iso(ago(6)));
+  });
+  it('a repository older than the window: only the window counts; the first commit is still the oldest', () => {
+    const commits = linear({ at: ago(400), changes: [add('a.ts')] }, { at: ago(45), changes: [modify('a.ts')] }, { at: ago(2), changes: [modify('a.ts')] });
+    const r = run(commits, 'a.ts');
+    expect(r.perFile.get('a.ts')!.recentCommits).toBe(1);
+    expect(r.firstCommitDate).toBe(iso(ago(400)));
+  });
+  it('no commits: no first commit', () => {
+    expect(run([]).firstCommitDate).toBeNull();
+  });
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateGraveyard } from '../../../shared/graveyard-schema';
 import { AssembleError, assembleGraveyard, type AssembleInput } from './assemble';
+import { toJson } from './serialise';
 import type { FileHistory } from './history';
 import { DEFAULT_THRESHOLDS, thresholdsFrom } from './thresholds';
 
@@ -188,3 +189,23 @@ describe('the commit subjects (eulogies spec)', () => {
   });
 });
 
+
+describe('the adaptive hot window: meta.historyStartDate', () => {
+  it('is written for a repository younger than the window, and the file validates', () => {
+    const g = assembleGraveyard({ ...sampleInput(), firstCommitDate: '2026-02-24T09:00:00+00:00' }); // 5 days before, window 30
+    expect(g.meta.historyStartDate).toBe('2026-02-24T09:00:00.000Z');
+    expect(validateGraveyard(g)).toEqual({ ok: true });
+  });
+  it('is not written for a repository older than the window, or exactly as old, or with no history known', () => {
+    expect(assembleGraveyard({ ...sampleInput(), firstCommitDate: '2024-01-01T00:00:00.000Z' }).meta).not.toHaveProperty('historyStartDate');
+    expect(assembleGraveyard({ ...sampleInput(), firstCommitDate: '2026-01-30T12:00:00.000Z' }).meta).not.toHaveProperty('historyStartDate'); // 30 days
+    expect(assembleGraveyard({ ...sampleInput(), firstCommitDate: null }).meta).not.toHaveProperty('historyStartDate');
+    expect(assembleGraveyard(sampleInput()).meta).not.toHaveProperty('historyStartDate');
+  });
+});
+
+it('the JSON has historyStartDate after the thresholds, and is unchanged without it', () => {
+  const young = JSON.parse(toJson(assembleGraveyard({ ...sampleInput(), firstCommitDate: '2026-02-24T09:00:00.000Z' })));
+  expect(Object.keys(young.meta)).toEqual(['name', 'snapshotSha', 'snapshotDate', 'analysedAt', 'schemaVersion', 'thresholds', 'historyStartDate']);
+  expect(toJson(assembleGraveyard({ ...sampleInput(), firstCommitDate: '2020-01-01T00:00:00.000Z' }))).toBe(toJson(assembleGraveyard(sampleInput())));
+});

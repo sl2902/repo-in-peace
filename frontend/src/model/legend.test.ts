@@ -135,3 +135,11 @@ describe('P11: the legend says the real numbers', () => {
     fc.assert(fc.property(thresholdsArb, (t) => JSON.stringify(buildLegend(metaWith(t))) === JSON.stringify(buildLegend(metaWith(t)))));
   });
 });
+
+it('the adaptive hot window: the Hot entry says "since the repository began" for a repository younger than the window', () => {
+  const t = makeThresholds(1, 2, 10, 30);
+  const meta = { name: 'r', snapshotSha: 'a'.repeat(40), snapshotDate: '2026-11-25T17:00:00.000Z', analysedAt: '2026-11-25T17:00:00.000Z', schemaVersion: 2, thresholds: t } as RepoMeta;
+  const hot = (m: RepoMeta) => buildLegend(m).groups.flatMap((g) => g.entries).find((e) => e.id === 'hot')!.text;
+  expect(hot({ ...meta, historyStartDate: '2026-11-19T17:00:00.000Z' })).toContain('10+ commits since the repository began, 6 days before the snapshot.');
+  expect(hot(meta)).toContain('10+ commits in the 30 days before the snapshot.');
+});

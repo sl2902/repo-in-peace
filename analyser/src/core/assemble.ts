@@ -5,7 +5,7 @@ import {
   type Graveyard,
   type Thresholds,
 } from '../../../shared/graveyard-schema';
-import { ageDays, decayScore, decayState, isHot } from './decay';
+import { MS_PER_DAY, ageDays, decayScore, decayState, isHot } from './decay';
 import { deriveFolders, folderOf } from './folders';
 import type { FileHistory, RawGhost } from './history';
 import { compareCodePoint } from './sort';
@@ -31,6 +31,8 @@ export interface AssembleInput {
   /** Files Knip reports unused. Paths that are not current files are ignored. */
   unused: ReadonlySet<string>;
   ghosts: readonly RawGhost[];
+  /** The repository's first commit (analyseHistory's `firstCommitDate`): written as `meta.historyStartDate` when it is inside the hot window. */
+  firstCommitDate?: string | null;
 }
 
 export class AssembleError extends Error {
@@ -86,11 +88,24 @@ export function assembleGraveyard(input: AssembleInput): Graveyard {
       analysedAt: new Date(analysedMs).toISOString(),
       schemaVersion: SCHEMA_VERSION,
       thresholds: { ...input.thresholds },
+      ...historyStart(input.firstCommitDate, snapshotMs, input.thresholds),
     },
     folders: deriveFolders(files.map((f) => f.path)),
     files,
     ghosts,
   };
+}
+
+/**
+ * The adaptive hot window: a repository whose first commit is less than the window before the snapshot has had its whole history
+ * counted as recent commits, and the data says so with `historyStartDate`. Older repositories (and an unknown start) write nothing,
+ * so their output is unchanged.
+ */
+function historyStart(first: string | null | undefined, snapshotMs: number, t: Thresholds): { historyStartDate?: string } {
+  if (first === null || first === undefined) return {};
+  const ms = parseDate(first, 'firstCommitDate');
+  if (ms <= snapshotMs - t.hotWindowDays * MS_PER_DAY || ms > snapshotMs) return {};
+  return { historyStartDate: new Date(ms).toISOString() };
 }
 
 function parseDate(value: string, label: string): number {
