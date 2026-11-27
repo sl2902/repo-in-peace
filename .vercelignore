@@ -1,0 +1,11 @@
+# What `vercel --prod` (run from the repo root) never uploads. The build needs frontend/ and shared/ only.
+# Video recordings and their sources (hundreds of MB).
+make_movie/
+# Secrets: Vercel's own environment variables are used, never these files.
+.env*
+**/.env*
+# Test output and build leftovers.
+**/test-results/
+**/playwright-report/
+analyser/dist/
+analyser/*.tgz
