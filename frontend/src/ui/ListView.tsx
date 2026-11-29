@@ -9,6 +9,7 @@ import { scrollToShow, visibleRange } from '../model/virtual-window';
 import { flyTo } from '../scene/api';
 import { clearSelection, select, useSelection } from '../store/selection-store';
 import { graveKey, usePrSession } from '../store/pr-store';
+import { useTouring } from '../tour/touring';
 
 /** Every row is this tall, so the list can draw only the rows in view. */
 export const ROW_HEIGHT = 30;
@@ -158,9 +159,15 @@ export function ListView({ model }: { model: SceneModel }) {
   const shown = rows.slice(first, last + 1);
   const selectionHidden = selection !== null && highlighted < 0 && model.lookup.has(selection.path);
   const activeRow = rows[Math.min(active, rows.length - 1)];
+  const touring = useTouring().on; // the tour opens it; viewers can't toggle it
 
   return (
-    <aside ref={aside} className={`list${open ? ' list-open' : ''}`} aria-label="Graves">
+    <aside ref={aside} className={`list${open ? ' list-open' : ''}`} aria-label="Graves" style={touring && !open ? { display: 'none' } : undefined}>
+      {touring ? (
+        <div className="panel-toggle panel-title">
+          <span>List · {all.length.toLocaleString('en-US')}</span>
+        </div>
+      ) : (
       <button
         ref={toggleButton}
         type="button"
@@ -174,6 +181,7 @@ export function ListView({ model }: { model: SceneModel }) {
         </span>
         <span aria-hidden="true">{open ? '–' : '+'}</span>
       </button>
+      )}
       {open && (
         <div id="list-body" className="list-body" style={bodyHeight === null ? undefined : { height: bodyHeight }}>
           <div className="list-tools" role="group" aria-labelledby="list-sort-label">

@@ -10,12 +10,14 @@ import { resetPanels, setPanelOpen } from '../store/panels-store';
 import { FOUND_OPENED_AT, dropPr, getPrSession, graveKey, recordPr, restorePrs, setPrRequest, stashPrs, type PrRecord } from '../store/pr-store';
 import { clearSelection, select } from '../store/selection-store';
 import { clearHover, setHover, setPointer } from '../store/hover-store';
-import { getSound, subscribeSound } from '../store/sound-store';
-import { clipEnded, clipFraction, isClipPlaying, setClipMuted, startClip, stopClip } from './audio';
+import { clipEnded, clipFraction, isClipPlaying, setNarrationMuted, startClip, stopClip } from './audio';
 import { EndCard } from './EndCard';
 import { setDetailHidden, setLegendHighlight } from './legend-highlight';
 import { BREATH_S, GRAVES, SEARCH_LETTER_S, STEPS, TOUR_GRAVES, TOUR_GRAVEYARD, actionSeconds, captionChunks, captionOf, chunkAt, kindOf, panPose, startTour, tour, type Action, type Manifest, type TourEvent, type TourState } from './script';
 import './tour.css';
+import { getTouring, setTouring } from './touring';
+import { shortcutFor } from '../model/shortcuts';
+import { ownsKeys } from '../model/fly-controls';
 
 export type TourMode = 'preview' | 'real';
 
@@ -60,7 +62,7 @@ const panelButton = (name: string): HTMLButtonElement | undefined =>
  * and offers Pause/Resume, Back, Next and Exit (Esc). Camera input pauses it; Resume starts the step again. Its graves start in their
  * snapshot state (pull requests stashed) and the live state comes back at the end or on Exit.
  */
-export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onExit: () => void }) {
+export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onExit: (toLanding: boolean) => void }) {
   const [state, setState] = useState<{ t: TourState; run: number }>({ t: startTour(), run: 0 });
   const navRef = useRef(nav);
   navRef.current = nav;
@@ -98,19 +100,35 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     return () => controller.abort();
   }, []);
 
-  // Narration plays even when the app's sound is off at the start; turning sound off during the tour mutes it (captions go on).
-  useEffect(() => {
-    setClipMuted(false);
-    return subscribeSound(() => setClipMuted(!getSound().on));
-  }, []);
+  // The narration has its own switch (Mute narration); the app's speaker button is the crickets and effects only (Req 5.2, revised).
+  const [narrationMuted, setMuted] = useState(false);
+  useEffect(() => setNarrationMuted(narrationMuted), [narrationMuted]);
+  useEffect(() => () => setNarrationMuted(false), []);
 
-  // Esc exits, before the app's own Esc (which would close a panel).
+  // Exit tour and Esc go back to the landing page; leaving another way (the end card's Enter the graveyard, the browser's Back) stays.
+  const exitToLanding = useRef(false);
+  const exitTour = (): void => {
+    exitToLanding.current = true;
+    send('exit');
+  };
+
+  // Esc exits, before the app's own Esc (which would close a panel). While the tour runs, the app's shortcuts that could derail it
+  // (Home and R reset the view, ? the help, / and Cmd/Ctrl+K the search) do nothing; flying keys still pause it, and M is the sound.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      send('exit');
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        exitTour();
+        return;
+      }
+      if (!getTouring().on) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const shortcut = shortcutFor({ code: event.code, key: event.key, ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey, repeat: event.repeat, typing: ownsKeys(target) });
+      if (shortcut === 'reset' || shortcut === 'help' || shortcut === 'search') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -142,11 +160,21 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   }, [phase, state.run]);
 
   // While the tour runs, the scene stops above the caption band (tour.css).
+  // The app's controls go while it does (tour/touring.ts); the search box shows for the step that types in it. Back at the end card.
   const showBand = state.t.phase !== 'ended';
+  const searchStep = STEPS[state.t.step]!.actions.some((a) => a.kind === 'search');
   useEffect(() => {
     document.documentElement.classList.toggle('touring', showBand);
-    return () => document.documentElement.classList.remove('touring');
-  }, [showBand]);
+    // The controls are back as soon as the end card shows (its narration still plays under it).
+    setTouring({ on: showBand && !endCard, search: searchStep });
+  }, [showBand, searchStep, endCard]);
+  useEffect(
+    () => () => {
+      document.documentElement.classList.remove('touring');
+      setTouring({ on: false, search: false });
+    },
+    [],
+  );
 
   // Leaving the tour (Exit, or the app unmounting it): narration stops, the panels collapse, the live pull requests come back.
   useEffect(
@@ -164,7 +192,7 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   );
 
   useEffect(() => {
-    if (phase === 'exited') onExit();
+    if (phase === 'exited') onExit(exitToLanding.current);
     if (phase === 'paused') {
       stopClip();
       stopCamera(); // the pan or flight stops where it is
@@ -421,7 +449,10 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
             <button type="button" onClick={() => send('next')} disabled={t.step >= STEPS.length - 1}>
               Next
             </button>
-            <button type="button" onClick={() => send('exit')}>
+            <button type="button" aria-pressed={narrationMuted} onClick={() => setMuted((m) => !m)}>
+              {narrationMuted ? 'Unmute narration' : 'Mute narration'}
+            </button>
+            <button type="button" onClick={exitTour}>
               Exit tour
             </button>
             <span className="tour-progress" aria-live="polite">

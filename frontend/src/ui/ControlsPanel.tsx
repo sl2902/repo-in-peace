@@ -6,12 +6,14 @@ import { CONTROL_GROUPS } from '../model/controls-help';
 import { ownsKeys } from '../model/fly-controls';
 import { shortcutFor } from '../model/shortcuts';
 import { resetView } from '../scene/api';
+import { useTouring } from '../tour/touring';
 
 /**
  * Two small buttons at the bottom left, "Reset view" and "?", and the controls help they open. Home and R reset the
  * view, ? shows or hides the help, and Escape closes it. The camera keys themselves are handled by the scene.
  */
 export function ControlsPanel({ onBack }: { onBack?: () => void } = {}) {
+  const touring = useTouring().on;
   // Collapsed on launch; opening it closes any open panel it overlaps (the stats panel, the list) (store/panels-store.ts).
   const helpOpen = usePanelOpen('controls');
   const help = useRef<HTMLElement>(null);
@@ -83,11 +85,13 @@ export function ControlsPanel({ onBack }: { onBack?: () => void } = {}) {
         </section>
       )}
       <div className="controls-buttons">
-        {onBack && (
+        {!touring && onBack && (
           <button type="button" title="Back to the list of graveyards" onClick={onBack}>
             ← Graveyards
           </button>
         )}
+        {!touring && (
+        <>
         <button
           type="button"
           title="Fly back to the overview (Home or R)"
@@ -111,6 +115,8 @@ export function ControlsPanel({ onBack }: { onBack?: () => void } = {}) {
         >
           ?
         </button>
+        </>
+        )}
         <SoundToggle />
       </div>
     </div>

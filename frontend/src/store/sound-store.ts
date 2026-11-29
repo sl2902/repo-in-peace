@@ -40,8 +40,16 @@ export function setSoundOn(on: boolean): void {
   } catch {
     // storage refused (private mode, quotas): the choice still holds for the visit
   }
-  if (engine) engine.setOn(on);
-  else if (on) void loadEngine().then((e) => e?.setOn(state.on));
+  // A sound that fails (no Web Audio, a blocked context) never reaches the caller: the toggle, the scene and the tour go on.
+  const apply = (e: SoundEngine | null): void => {
+    try {
+      e?.setOn(state.on);
+    } catch {
+      // nothing to play with
+    }
+  };
+  if (engine) apply(engine);
+  else if (on) void loadEngine().then(apply);
 }
 
 export const toggleSoundOn = (): void => setSoundOn(toggleSound(state).on);
@@ -49,6 +57,13 @@ export const toggleSoundOn = (): void => setSoundOn(toggleSound(state).on);
 /** The ghost's moan (sound/engine.ts): start, rise into the wail, or fade. Nothing when muted or before the engine is up. */
 export function moan(path: string, change: 'start' | 'rise' | 'fade'): void {
   if (!engine) return;
+  try {
+    moanNow(engine, path, change);
+  } catch {
+    // a failed sound never stops the scene
+  }
+}
+function moanNow(engine: SoundEngine, path: string, change: 'start' | 'rise' | 'fade'): void {
   if (change === 'start') {
     if (state.on) engine.startMoan(path);
   } else if (change === 'rise') engine.riseMoan(path);
@@ -57,5 +72,10 @@ export function moan(path: string, change: 'start' | 'rise' | 'fade'): void {
 
 /** Plays one of the scene's sounds, if sound is on and the engine is up; otherwise nothing at all. */
 export function playSound(event: SoundEvent, pan = 0): void {
-  if (state.on && engine) engine.play(event, pan);
+  if (!state.on || !engine) return;
+  try {
+    engine.play(event, pan);
+  } catch {
+    // a failed sound never stops the scene
+  }
 }

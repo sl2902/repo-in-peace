@@ -39,6 +39,13 @@ Each task: commit, tick, a short report of what was verified. The human runs the
 - [ ] R8. **Yours:** regenerate the narration (dry run, the voice comparison on `intro`, then all), until `npx vitest run src/tour` passes (the committed clips match the narration, and the planned total is 1:50 to 2:30); then commit `public/tour/`.
 - [ ] 6b. **Checkpoint (yours):** watch the revised tour again.
 
+## Part 3c: audio and controls (requirements 1.4, 2b, 5.2 and 5.3 revised)
+
+- [x] A1. Diagnosis: the clips were all deployed; under a click-per-sound autoplay policy (Brave) a step's `<audio>` play() stayed pending and the clip was silent. `src/tour/clips.test.ts`: every manifest entry is in `public/tour/` and, when built, in `dist/tour/`.
+- [x] A2. Narration through Web Audio (`tour/audio.ts`): started in the Take the tour click, every clip loaded at the start, a failed clip warns and its step still runs. `e2e/tour-autoplay.spec.ts`.
+- [x] A3. The speaker button and M are the night sounds only; Mute narration in the tour bar. The ambient engine resumes on the next click or key; a failed sound never throws.
+- [x] A4. The app's controls and their shortcuts are gone during the tour, back at the end card; Exit tour and Esc return to the landing page. `e2e/tour.spec.ts`.
+
 ## Part 4: checks and docs
 
 - [ ] 7. **Browser checks** (`e2e/tour.spec.ts`, fake 1 s clips): end to end to the end card with captions equal to the source; no `POST /api/pr` in preview, "PR preview" on the stake; Exit and Esc stop it cleanly; a drag pauses and Resume continues; reduced motion completes; with `make-brand.mjs` showing an open pull request, the Bury step still starts on a standing stone and ends on the mound, and after Exit the open pull request shows again.

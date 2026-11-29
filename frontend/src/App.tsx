@@ -25,7 +25,8 @@ import { clearPrSession, recordFoundPrs } from './store/pr-store';
 import { resetPanels } from './store/panels-store';
 import { availability, fetchOpenPrs, fetchPrConfig, type PrConfigAnswer } from './ui/pr-client';
 import { FIRST_STEP, Tour, type TourMode } from './tour/Tour';
-import { startClip } from './tour/audio';
+import { startClip, unlockNarration } from './tour/audio';
+import { STEPS as TOUR_STEPS } from './tour/script';
 
 /** `?tour=real` on the landing page: the tour's Bury and Resurrect open real pull requests; otherwise they are previews. */
 const tourModeOf = (search: string): TourMode => (new URLSearchParams(search).get('tour') === 'real' ? 'real' : 'preview');
@@ -114,6 +115,7 @@ export function App() {
   // browser lets the narration play.
   const [tourMode, setTourMode] = useState<TourMode | null>(null);
   const startTourFromLanding = useCallback(() => {
+    unlockNarration(TOUR_STEPS.map((s) => s.id)); // in the click: the narration's audio may start, and every clip starts loading
     startClip(FIRST_STEP);
     setTourMode(tourModeOf(window.location.search));
   }, []);
@@ -123,7 +125,14 @@ export function App() {
     window.history.pushState(null, '', url);
     setState({ screen: 'landing' });
   }, []);
-  const endTour = useCallback(() => setTourMode(null), []);
+  // Exit tour (and Esc) returns to the landing page; the end card's Enter the graveyard, and leaving the scene, stay where they are.
+  const endTour = useCallback(
+    (toLandingPage: boolean) => {
+      setTourMode(null);
+      if (toLandingPage) toLanding();
+    },
+    [toLanding],
+  );
   const tourDemo = state.screen === 'scene' && state.source.kind === 'demo' ? state.source.name : null;
   const tourEl =
     tourMode === null ? null : (

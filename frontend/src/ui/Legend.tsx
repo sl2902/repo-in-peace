@@ -6,6 +6,7 @@ import { overridesOf, prLegendLines } from '../model/pr-scene';
 import type { SceneModel } from '../model/scene-model';
 import { usePrSession } from '../store/pr-store';
 import { useLegendHighlight } from '../tour/legend-highlight';
+import { useTouring } from '../tour/touring';
 
 /**
  * What each look means, grouped by dimension in the same groups as the stats panel, with the real thresholds of this data file, and
@@ -25,19 +26,26 @@ export function Legend({ legend, lookup }: { legend: LegendModel; lookup: SceneM
   useScrollFade(body, shown);
   // The guided tour points at one entry while it shows a stone of that kind: marked, and scrolled into view.
   const highlight = useLegendHighlight();
+  const touring = useTouring().on; // the tour opens it; viewers can't toggle it
   useEffect(() => {
     if (!shown || highlight === null) return;
     body.current?.querySelector('.legend-highlight')?.scrollIntoView({ block: 'nearest' });
   }, [shown, highlight]);
   return (
-    <section ref={root} className="legend" aria-label="Legend">
-      <button type="button" className="panel-toggle" aria-expanded={shown} aria-controls="legend-body" onClick={(event) => {
-        togglePanel('legend');
-        event.currentTarget.blur(); // give the keyboard back to the scene
-      }}>
-        <span>Legend</span>
-        <span aria-hidden="true">{shown ? '–' : '+'}</span>
-      </button>
+    <section ref={root} className="legend" aria-label="Legend" style={touring && !shown ? { display: 'none' } : undefined}>
+      {touring ? (
+        <div className="panel-toggle panel-title">
+          <span>Legend</span>
+        </div>
+      ) : (
+        <button type="button" className="panel-toggle" aria-expanded={shown} aria-controls="legend-body" onClick={(event) => {
+          togglePanel('legend');
+          event.currentTarget.blur(); // give the keyboard back to the scene
+        }}>
+          <span>Legend</span>
+          <span aria-hidden="true">{shown ? '–' : '+'}</span>
+        </button>
+      )}
       {shown && (
         <div ref={body} id="legend-body" className="scroll-fade">
           <p className="legend-snapshot">{legend.snapshotLine}</p>

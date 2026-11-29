@@ -1,3 +1,5 @@
+import { setPanelOpen, type PanelId } from '../store/panels-store';
+import { narrationDebug } from '../tour/audio';
 import type { CameraPose } from '../model/camera-pose';
 import { clearSelection, getSelection, select } from '../store/selection-store';
 import { diggersNow } from './gravedigger-state';
@@ -46,6 +48,10 @@ export interface RepoInPeaceDevApi {
   getSkyEvent: () => { kind: string; index: number; elapsed: number } | null;
   /** A ghost's shiver while its Resurrect request runs, 0 to 1, as last drawn (0 for any other ghost). */
   getGhostWait: (path: string) => number;
+  /** The tour's narration now (tour/audio.ts). */
+  getNarration: () => ReturnType<typeof narrationDebug>;
+  /** Opens or closes a panel as the tour does (its headers are not buttons during the tour). */
+  setPanelOpen: (id: PanelId, open: boolean) => void;
   getGravediggers: () => Array<{ path: string; phase: string; opacity: number; x: number; z: number; yaw: number }>;
   /** The witch on her broom, where she was last drawn, or null when she is not in the sky. */
   getWitch: () => WitchState | null;
@@ -109,6 +115,8 @@ export function installDevApi(
     getWitch: () => (witchDebug.state ? { ...witchDebug.state } : null),
     getGravediggers: () => diggersNow(),
     getGhostWait: (path) => ghostWaitDebug.values.get(path) ?? 0,
+    getNarration: () => narrationDebug(),
+    setPanelOpen: (id, open) => setPanelOpen(id, open),
     getSkyEvent: () => (skyEventDebug.state ? { ...skyEventDebug.state } : null),
     getPullRequests: () => Object.fromEntries([...getPrSession().prs].map(([k, p]) => [k, { action: p.action, number: p.number, existing: p.existing, ...(p.preview ? { preview: true } : {}) }])),
     getOverrideFrame: (path) => prSceneDebug.frames.get(path) ?? null,

@@ -33,7 +33,8 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]
         return { name: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim(), box: { x: r.x, y: r.y, width: r.width, height: r.height } };
       }),
     );
-    expect(buttons.map((b) => b.name)).toEqual(expect.arrayContaining(['← Graveyards', 'Reset view', 'Sound on', 'List · 399+', 'Resume tour', 'Exit tour']));
+    // During the tour the app's own buttons are gone (tour.spec.ts); the speaker and the tour bar remain.
+    expect(buttons.map((b) => b.name)).toEqual(expect.arrayContaining(['Sound on', 'Resume tour', 'Back', 'Next', 'Mute narration', 'Exit tour']));
     const covered = buttons.filter((b) => b.box.width > 0 && overlap(band, b.box)).map((b) => b.name);
     expect(covered).toEqual([]);
 
@@ -46,11 +47,11 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]
         }),
       );
     const panelsOver = async (): Promise<string[]> => (await panelBoxes()).filter((p) => p.box.height > 0 && overlap(band, p.box)).map((p) => p.name);
-    await page.getByRole('button', { name: /^Legend/ }).click();
-    await page.getByRole('button', { name: /^List/ }).click();
+    await page.evaluate(() => window.repoInPeace!.setPanelOpen('legend', true));
+    await page.evaluate(() => window.repoInPeace!.setPanelOpen('list', true));
     await page.waitForTimeout(300);
     expect(await panelsOver()).toEqual([]);
-    await page.getByRole('button', { name: /^repo-in-peace/ }).click(); // the stats panel
+    await page.evaluate(() => window.repoInPeace!.setPanelOpen('stats', true));
     await page.waitForTimeout(300);
     expect(await panelsOver()).toEqual([]);
     // The details, measured on both sides (which side it takes depends on where the grave is on screen, so both are forced).

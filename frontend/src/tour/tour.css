@@ -188,3 +188,9 @@ html.touring .scene {
   border-radius: 3px;
   background: rgba(60, 90, 140, 0.25);
 }
+
+/* A panel the tour opened: its title, not a button (viewers can't toggle panels during the tour). */
+.panel-toggle.panel-title {
+  cursor: default;
+  user-select: none;
+}

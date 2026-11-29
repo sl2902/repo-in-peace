@@ -68,7 +68,14 @@ export class SoundEngine {
     }));
     this.owl = owlCalls(200, `repo-in-peace/owl/${Math.floor(Math.random() * 1e9)}`);
     document.addEventListener('visibilitychange', this.onVisibility);
+    // A context the browser suspended or never let start (Brave, Safari: no user gesture yet) comes back on the next key or click.
+    window.addEventListener('pointerdown', this.wake, true);
+    window.addEventListener('keydown', this.wake, true);
   }
+
+  private readonly wake = (): void => {
+    if (this.on && this.ctx.state !== 'running' && document.visibilityState !== 'hidden') void this.ctx.resume().catch(() => {});
+  };
 
   setOn(on: boolean): void {
     this.on = on;
@@ -78,7 +85,7 @@ export class SoundEngine {
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
     if (on) {
-      if (document.visibilityState !== 'hidden') void this.ctx.resume();
+      if (document.visibilityState !== 'hidden') void this.ctx.resume().catch(() => {});
       g.linearRampToValueAtTime(1, now + FADE_IN_S);
       if (this.nextOwl === 0) this.nextOwl = now + (this.owl[0]?.delay ?? 30);
       if (this.timer === undefined) this.timer = window.setInterval(() => this.scheduleAmbient(), 200);
@@ -89,7 +96,7 @@ export class SoundEngine {
         if (!this.on) {
           window.clearInterval(this.timer);
           this.timer = undefined;
-          void this.ctx.suspend();
+          void this.ctx.suspend().catch(() => {});
         }
       }, (FADE_OUT_S + 0.1) * 1000);
     }
@@ -97,7 +104,7 @@ export class SoundEngine {
 
   private readonly onVisibility = (): void => {
     if (document.visibilityState === 'hidden') void this.ctx.suspend();
-    else if (this.on) void this.ctx.resume();
+    else if (this.on) void this.ctx.resume().catch(() => {});
   };
 
   /** Plays one of the scene's sounds now. */

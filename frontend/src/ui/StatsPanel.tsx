@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { registerPanel, togglePanel, usePanelOpen, useSettleOnOpen } from '../store/panels-store';
 import { statsHeading, statsLayout } from '../model/overlay-text';
 import type { Stats } from '../model/stats';
+import { useTouring } from '../tour/touring';
 
 /**
  * The repository's name, the snapshot it describes, and the counts: files and folders, then the same groups as the legend (Age,
@@ -16,9 +17,15 @@ export function StatsPanel({ meta, stats }: { meta: RepoMeta; stats: Stats }) {
   useEffect(() => registerPanel('stats', () => root.current), []);
   useSettleOnOpen('stats', shown);
   const heading = statsHeading(meta);
+  const touring = useTouring().on; // the tour opens it; viewers can't toggle it
   const layout = statsLayout(stats, meta);
   return (
-    <section ref={root} className="stats" aria-label="Statistics">
+    <section ref={root} className="stats" aria-label="Statistics" style={touring && !shown ? { display: 'none' } : undefined}>
+      {touring ? (
+        <div className="panel-toggle panel-title">
+          <span className="stats-name">{heading.name}</span>
+        </div>
+      ) : (
       <button
         type="button"
         className="panel-toggle"
@@ -33,6 +40,7 @@ export function StatsPanel({ meta, stats }: { meta: RepoMeta; stats: Stats }) {
         <span className="stats-name">{heading.name}</span>
         <span aria-hidden="true">{shown ? '–' : '+'}</span>
       </button>
+      )}
       {shown && (
         <div id="stats-body">
           <p className="stats-detail">{heading.detail}</p>

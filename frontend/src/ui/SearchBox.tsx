@@ -8,6 +8,7 @@ import { searchRows } from '../model/search';
 import { shortcutFor } from '../model/shortcuts';
 import { flyTo } from '../scene/api';
 import { select } from '../store/selection-store';
+import { useTouring } from '../tour/touring';
 
 /** At most this many results are kept; about 8 show at a time and the rest scroll. */
 const RESULT_LIMIT = 50;
@@ -103,7 +104,9 @@ export function SearchBox({ model }: { model: SceneModel }) {
     }
   };
 
+  const touring = useTouring();
   const activeRow = shown ? results[Math.min(active, results.length - 1)] : undefined;
+  if (touring.on && !touring.search) return null;
   return (
     <div className="search" role="search" {...{ [OWNS_KEYS_ATTRIBUTE]: '' }}>
       <input

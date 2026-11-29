@@ -12,12 +12,18 @@ The landing page's **Take the tour** starts a narrated tour that drives the app 
 1. Take the tour SHALL start the tour from the landing page. Starting it SHALL count as the user action that allows audio.
 2. The tour SHALL run its steps in order (section 3). The result shot (scene/ResultShot.tsx) SHALL always play in the tour, whatever the camera did. Each step SHALL move on only when both its narration and its on-screen action have finished.
 3. At the end it SHALL show an end card over the scene: "Repo In Peace", "Repo In Peace found its own dead code. Try it on yours.", the command `npx repo-in-peace path/to/your-repo --out your-repo.graveyard.json`, the live URL, the GitHub repo link, and "Built with Kiro for Kiroween 2026: specs, steering, hooks, a custom agent and MCP.", with **Enter the graveyard** and **Replay tour** buttons.
-4. Exit (a button, or Esc) SHALL stop the tour at once and leave the normal app where it is: narration stops, captions and tour controls go, the camera stays, and the panels go back to collapsed.
+4. Exit (a button, or Esc) SHALL stop the tour at once and return to the landing page: narration stops, captions and tour controls go, the tour's pull request previews are undone and the live state is restored. (Revised: it used to leave the app where it was.) The end card's **Enter the graveyard** stays in the graveyard instead.
 
 ## 2. Controls
 1. Pause/Resume, Back, Next and Exit tour SHALL be on screen and reachable by keyboard.
 2. Back and Next SHALL go to the start of the previous or next step, with the scene put in that step's starting state.
 3. Any camera input from the user (drag, scroll, a flying key) SHALL pause the tour and show **Resume tour**. Resume continues the current step from its start.
+
+## 2b. The app's controls during the tour
+1. While the tour runs, the controls a viewer could use to derail it SHALL not be in the page: ← Graveyards, Reset view, the controls help (?), the panel headers' toggles (stats, list, legend) and the search box. Their shortcuts (Home, R, ?, /, Cmd/Ctrl+K) SHALL do nothing.
+2. The tour still opens panels itself when a step needs them (an open panel shows its title, not a button), and shows the search box for the step that types in it.
+3. The speaker button and the tour bar (Pause, Back, Next, Mute narration, Exit tour) stay; Esc exits; a camera drag still pauses the tour.
+4. Exit tour, and the end card, SHALL restore every control.
 
 ## 3. The steps
 The tour runs in one graveyard, `demo.repoinpeace` (Repo In Peace itself, at snapshot `356ede6`); oikos_ledger and spatialql stay on the boot screen. Seven steps (eleven after the revisions, section 9), each with its narration in `frontend/src/tour/narration.json`:
@@ -39,8 +45,8 @@ The tour SHALL never visit, select or act on `analyser/src/bin.ts` (the npx entr
 
 ## 5. Narration, captions and sound
 1. A caption band at the bottom SHALL show each step's narration text from the narration source, readable at 1280 × 720, with a permanent note: "Narration: AI-generated voice (OpenAI)".
-2. Narration SHALL play even when the app's sound toggle is off at the start. Turning sound off during the tour SHALL mute the narration too; the captions continue.
-3. Ambient and effect sounds SHALL follow the normal toggle.
+2. Narration SHALL play whatever the app's sound toggle says, at the start and throughout: the speaker button and M control the ambient and effect sounds only, everywhere. The tour's Pause stops the narration, and its **Mute narration** button silences it (the captions continue). (Revised: turning sound off used to mute the narration too.) The narration SHALL play through Web Audio, started in the Take the tour click and with every clip loaded at the start, so a browser that asks for a click per sound (Brave) still plays every clip; a clip that fails to load is skipped with a console warning, and its step still runs.
+3. Ambient and effect sounds SHALL follow the normal toggle. If the browser suspends or blocks their audio, the next click or key resumes it; a failed or blocked sound SHALL never stop the narration or the tour.
 4. The deployed site SHALL never call OpenAI; no key SHALL be in the browser or the repository.
 
 ## 6. The narration script (`scripts/`, run by the user)
