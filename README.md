@@ -8,16 +8,19 @@ Repo In Peace turns a JavaScript or TypeScript repository into a haunted 3D grav
 
 **1. Open it.** https://repo-in-peace-pi.vercel.app. No login or setup. Use a desktop browser with WebGL (recent Chrome, Edge, Firefox or Safari). A mouse is easiest; on a trackpad, one-finger drag orbits and Shift + drag pans.
 
-**2. Pick a graveyard.** The boot screen lists the two demos: `spatialql` has ghosts (deleted files); `oikos_ledger` has the most variety. Direct links skip the boot screen:
-- https://repo-in-peace-pi.vercel.app/?graveyard=demo.spatialql
+**2. Pick a graveyard.** The boot screen lists three demos: `oikos_ledger` has the most variety; `repo-in-peace` is this project itself (395 files, 4 ghosts, and its own 2 unused scripts; it is only weeks old, so its ages are counted in days); `spatialql` has ghosts (deleted files). Direct links skip the boot screen:
 - https://repo-in-peace-pi.vercel.app/?graveyard=demo.oikosledger
+- https://repo-in-peace-pi.vercel.app/?graveyard=demo.repoinpeace
+- https://repo-in-peace-pi.vercel.app/?graveyard=demo.spatialql
+
+Or choose **Take the tour** on the landing page: a narrated two-minute run through `repo-in-peace`, with a preview Bury and Resurrect (no pull request is opened).
 
 **3. Things to try (about 5 minutes).**
 - Watch the camera rise into the overview, then find clean, mossy, leaning, cracked (unused) and candlelit (busy) stones, and the floating ghosts. The **Legend** explains each.
 - Click a cracked stone: its facts, which files import it, and its eulogy.
 - Open the **List** (sorted by decay, most dead first) and click a row to fly to it. Press `/` to search.
 - **Bury** an unused stone: confirm, watch the gravedigger, then follow the link to the pull request on GitHub. It deletes exactly that one file on a demo fork.
-- **Resurrect** a ghost in spatialql: the ghost rises, a stone forms, and a new pull request restores the file as it was.
+- **Resurrect** a ghost in spatialql or repo-in-peace: the ghost rises, a stone forms, and a new pull request restores the file as it was.
 - Press `?` for all the controls; Home, or a double-click on empty space, returns to the overview.
 
 **4. About the pull requests.** They go to demo forks in the `repo-in-peace-demo` organisation, never to the original repositories, and always as a pull request. Bury twice on the same file and you get the same pull request. Limits: 3 pull requests a minute and 20 an hour per visitor, and at most 50 open on each fork; if a limit is hit, the app says so. The forks are reset from time to time.
@@ -44,7 +47,7 @@ npm install
 npm run dev        # http://localhost:5173/
 ```
 
-1. **Landing page.** The bare address shows the logo, the title and two buttons; **Enter the graveyard** (or **Take the tour**, which for now does the same) opens the boot screen at `?boot`, and Back returns to the landing page.
+1. **Landing page.** The bare address shows the logo, the title and two buttons; **Enter the graveyard** opens the boot screen at `?boot`, and Back returns to the landing page; **Take the tour** starts the narrated guided tour of the `repo-in-peace` graveyard (`?tour=real` on the landing page makes its Bury and Resurrect open real pull requests).
 2. **Boot screen.** A green terminal that types a short boot (any key or click skips it) and lists the demo graveyards with their file counts; the first is marked, so Enter opens it. **Open a graveyard file…** (or a file dropped on the screen) reads a `.graveyard.json` in your browser only. No file yet? See [Analyse your own repo](#analyse-your-own-repo).
 3. **Digging.** A short screen while the file loads and the scene is built, with the real counts ("exhuming 129 graves…").
 4. **Scene.** The camera rises from a low shot into the overview (any input ends the move). Hover a grave for a summary line, click it for the detail panel, browse every grave in the list, or search with `/` or Cmd+K. "← Graveyards" (or the browser's Back) returns to the boot screen.
