@@ -44,6 +44,7 @@ Each task: commit, tick, a short report of what was verified. The human runs the
 - [x] A1. Diagnosis: the clips were all deployed; under a click-per-sound autoplay policy (Brave) a step's `<audio>` play() stayed pending and the clip was silent. `src/tour/clips.test.ts`: every manifest entry is in `public/tour/` and, when built, in `dist/tour/`.
 - [x] A2. Narration through Web Audio (`tour/audio.ts`): started in the Take the tour click, every clip loaded at the start, a failed clip warns and its step still runs. `e2e/tour-autoplay.spec.ts`.
 - [x] A3. The speaker button and M are the night sounds only; Mute narration in the tour bar. The ambient engine resumes on the next click or key; a failed sound never throws.
+- [x] A5. Slow connections: clips preloaded one by one from the landing page; a step waits for its clip to load and finish (25 s, then captions only). `e2e/tour-slow-network.spec.ts` (500 kbit/s, empty cache).
 - [x] A4. The app's controls and their shortcuts are gone during the tour, back at the end card; Exit tour and Esc return to the landing page. `e2e/tour.spec.ts`.
 
 ## Part 4: checks and docs

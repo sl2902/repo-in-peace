@@ -13,11 +13,18 @@ type Ctor = typeof AudioContext;
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
+/** The clips' bytes, fetched before the tour starts (the landing page asks for them), decoded once the context exists. */
+const bytes = new Map<string, Promise<ArrayBuffer>>();
+/** How long a step waits for its clip to load before going on with captions only. */
+export const LOAD_TIMEOUT_S = 25;
 const failed = new Set<string>();
 let muted = false;
 
 interface Playing {
   id: string;
+  /** Resolves true once its sound has started, false if it can't (failed, stopped). */
+  started: Promise<boolean>;
+  setStarted: (ok: boolean) => void;
   source: AudioBufferSourceNode | null;
   /** ctx.currentTime when it started, and its length; null until the buffer is ready. */
   startedAt: number | null;
@@ -57,6 +64,28 @@ function context(): AudioContext | null {
   return ctx;
 }
 
+/** Starts downloading every clip now (no audio yet): the landing page calls it, so the clips are on their way before the tour starts. */
+export function preloadNarration(ids: readonly string[]): void {
+  // One at a time, in the tour's order: on a slow connection the intro arrives first and each next clip before its step, rather than
+  // all eleven sharing the line and arriving together at the end. A step that needs a clip not yet fetched asks for it at once.
+  if (preloading) return;
+  preloading = true;
+  void ids.reduce<Promise<unknown>>((before, id) => before.then(() => fetchBytes(id).catch(() => {})), Promise.resolve());
+}
+let preloading = false;
+
+function fetchBytes(id: string): Promise<ArrayBuffer> {
+  const known = bytes.get(id);
+  if (known !== undefined) return known;
+  const p = fetch(srcOf(id)).then((r) => {
+    if (!r.ok) throw new Error(`answered ${r.status}`);
+    return r.arrayBuffer();
+  });
+  p.catch(() => bytes.delete(id)); // tried again later
+  bytes.set(id, p);
+  return p;
+}
+
 /**
  * Call inside the click that starts the tour: makes the narration's context run (the click allows it) and starts loading every clip.
  * A silent one-sample buffer is played as well, which some browsers need before they count the context as started by the user.
@@ -76,7 +105,8 @@ export function unlockNarration(ids: readonly string[]): void {
   } catch {
     // nothing to unlock with: resume() above is the main thing
   }
-  for (const id of ids) load(id);
+  preloadNarration(ids);
+  for (const id of ids) void bytes.get(id)?.then(() => load(id), () => {}); // decode each as it arrives
 }
 
 function load(id: string): Promise<AudioBuffer | null> {
@@ -86,12 +116,8 @@ function load(id: string): Promise<AudioBuffer | null> {
   const p: Promise<AudioBuffer | null> =
     c === null
       ? Promise.resolve(null)
-      : fetch(srcOf(id))
-          .then((r) => {
-            if (!r.ok) throw new Error(`answered ${r.status}`);
-            return r.arrayBuffer();
-          })
-          .then((bytes) => c.decodeAudioData(bytes))
+      : fetchBytes(id)
+          .then((b) => c.decodeAudioData(b.slice(0))) // a copy: decodeAudioData detaches its buffer
           .catch((e: unknown) => {
             warn(id, `could not be loaded (${e instanceof Error ? e.message : String(e)})`);
             buffers.delete(id); // a later step (Back, Replay) tries again
@@ -106,10 +132,13 @@ export function startClip(id: string): void {
   stopClip();
   let finish: () => void = () => {};
   const done = new Promise<void>((resolve) => (finish = resolve));
-  const playing: Playing = { id, source: null, startedAt: null, duration: null, done, finished: false, finish: () => {} };
+  let setStarted: (ok: boolean) => void = () => {};
+  const started = new Promise<boolean>((resolve) => (setStarted = resolve));
+  const playing: Playing = { id, started, setStarted, source: null, startedAt: null, duration: null, done, finished: false, finish: () => {} };
   playing.finish = () => {
     if (playing.finished) return;
     playing.finished = true;
+    playing.setStarted(false);
     finish();
   };
   current = playing;
@@ -127,6 +156,7 @@ export function startClip(id: string): void {
       playing.source = source;
       playing.startedAt = c.currentTime;
       playing.duration = buffer.duration;
+      playing.setStarted(true);
     } catch (e) {
       warn(id, `could not be played (${e instanceof Error ? e.message : String(e)})`);
       playing.finish();
@@ -138,13 +168,23 @@ export function startClip(id: string): void {
 export const isClipPlaying = (id: string): boolean => current !== null && current.id === id && !current.finished;
 
 /**
- * Resolves when the current clip ends, fails, or is stopped, or after `fallbackS` (its length in the manifest, plus a margin), whichever
- * comes first, so a clip that never plays cannot hold the tour.
+ * Resolves when the current clip has played to its end. The step waits for its clip to load (on a slow connection that can take a
+ * while) and then for all of it to play; only if it has not started within LOAD_TIMEOUT_S, or fails, does the step go on with captions
+ * only, for `captionsS` (its planned length), with a warning.
  */
-export function clipEnded(fallbackS: number): Promise<void> {
+export async function clipEnded(captionsS: number): Promise<void> {
   const playing = current;
-  const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, fallbackS * 1000));
-  return playing === null ? timeout : Promise.race([playing.done, timeout]);
+  const wait = (s: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, s * 1000));
+  if (playing === null) return wait(captionsS);
+  const ok = await Promise.race([playing.started, wait(LOAD_TIMEOUT_S).then(() => false)]);
+  if (current !== playing) return; // stopped meanwhile (Back, Next, Pause, Exit): the step is over anyway
+  if (!ok) {
+    warn(playing.id, `did not load within ${LOAD_TIMEOUT_S} s`);
+    stopClip();
+    return wait(captionsS);
+  }
+  // Played to its end; a margin past its length in case the browser never reports the end.
+  await Promise.race([playing.done, wait((playing.duration ?? captionsS) + 2)]);
 }
 
 /** How far the current clip has played, 0 to 1, or null when it is not this clip or has not started. */
@@ -174,8 +214,9 @@ export function setNarrationMuted(on: boolean): void {
 }
 
 /** For the browser checks: the clip now, whether it is sounding, the context's state, and the clips that failed. */
-export const narrationDebug = (): { id: string | null; playing: boolean; muted: boolean; state: string; failed: string[] } => ({
+export const narrationDebug = (): { id: string | null; playing: boolean; fraction: number | null; muted: boolean; state: string; failed: string[] } => ({
   id: current?.id ?? null,
+  fraction: current === null ? null : clipFraction(current.id),
   playing: current !== null && current.source !== null && !current.finished,
   muted,
   state: ctx?.state ?? 'none',

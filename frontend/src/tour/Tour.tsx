@@ -232,7 +232,8 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
       // The clip: the first one was started by the click; a step that is set up again plays its clip from the start.
       if (!(how === 'start' && isClipPlaying(step.id))) startClip(step.id);
       const clipS = manifest.current?.steps[step.id]?.seconds;
-      const clip = clipEnded(clipS === undefined ? 30 : clipS + 2);
+      // The clip loads (it waits for a slow one) and plays to its end; one that never loads gives captions for its planned length.
+      const clip = clipEnded(clipS ?? captionOf(step.id).split(/\s+/).length / 2.5);
       for (const action of step.actions) {
         if (!(await perform(action, alive, cut))) return false;
       }
@@ -415,7 +416,8 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     const timer = window.setInterval(() => {
       // No clip in the manifest yet: the words at 150 a minute.
       const seconds = manifest.current?.steps[id]?.seconds ?? captionOf(id).split(/\s+/).length / 2.5;
-      const fraction = clipFraction(id) ?? (seconds ? (performance.now() - stepStartedAt.current) / 1000 / seconds : 0);
+      // While its clip is still loading, the first piece; once it plays, the clip's own position; without a clip, the step's time.
+      const fraction = clipFraction(id) ?? (isClipPlaying(id) ? 0 : seconds ? (performance.now() - stepStartedAt.current) / 1000 / seconds : 0);
       setChunk(chunkAt(chunks, Math.min(1, fraction)));
     }, 100);
     return () => window.clearInterval(timer);

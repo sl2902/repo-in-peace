@@ -1,6 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { SoundToggle } from './SoundToggle';
 import { WITCH_COLOUR, WITCH_HANDLE, WITCH_HINGES, WITCH_PARTS, WITCH_STRAWS, WITCH_VIEWBOX } from '../model/witch-drawing';
+import { preloadNarration } from '../tour/audio';
+import { STEPS } from '../tour/script';
 
 /** The tagline, word for word as in the social image (scripts/make-brand.mjs). */
 export const TAGLINE =
@@ -138,6 +140,8 @@ function Moon() {
  */
 export function Landing({ onEnter, onTour }: { onEnter: () => void; onTour: () => void }) {
   const stars = useMemo(starField, []);
+  // The tour's narration starts downloading while the landing page shows, so its clips are ready when Take the tour is clicked.
+  useEffect(() => preloadNarration(STEPS.map((s) => s.id)), []);
   return (
     <main className="landing" aria-labelledby="landing-title">
       <svg className="landing-sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
