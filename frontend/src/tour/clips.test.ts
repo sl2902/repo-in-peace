@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Manifest } from './script';
 import { ALL_NARRATION } from './script';
@@ -15,7 +15,10 @@ describe('the narration clips', () => {
     const missing = Object.values(manifest.steps).filter((e) => !existsSync(at('public', e.file))).map((e) => e.file);
     expect(missing).toEqual([]);
   });
-  it.skipIf(!existsSync(new URL('../../dist/index.html', import.meta.url)))('every manifest entry has its file in the build output (dist/tour/)', () => {
+  // Only a build made after the current clips says anything about them: an older dist/ (or none) is skipped. Vercel builds its own.
+  const built = new URL('../../dist/index.html', import.meta.url);
+  const fresh = existsSync(built) && statSync(built).mtimeMs >= statSync(new URL('../../public/tour/manifest.json', import.meta.url)).mtimeMs;
+  it.skipIf(!fresh)('every manifest entry has its file in the build output (dist/tour/), after npm run build', () => {
     const missing = Object.values(manifest.steps).filter((e) => !existsSync(at('dist', e.file))).map((e) => e.file);
     expect(missing).toEqual([]);
   });
