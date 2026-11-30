@@ -140,8 +140,11 @@ function Moon() {
  */
 export function Landing({ onEnter, onTour }: { onEnter: () => void; onTour: () => void }) {
   const stars = useMemo(starField, []);
-  // The tour's narration starts downloading while the landing page shows, so its clips are ready when Take the tour is clicked.
-  useEffect(() => preloadNarration(STEPS.map((s) => s.id)), []);
+  // The tour's narration is fetched only for the tour: here when the address asks for it (?tour, ?tour=real), else in Take the tour's
+  // click (App, unlockNarration). A normal visit never downloads it.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('tour')) preloadNarration(STEPS.map((s) => s.id));
+  }, []);
   return (
     <main className="landing" aria-labelledby="landing-title">
       <svg className="landing-sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
