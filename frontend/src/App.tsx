@@ -16,6 +16,7 @@ import { Legend } from './ui/Legend';
 import { ListView } from './ui/ListView';
 import { readLocalFile } from './ui/read-local-file';
 import { SearchBox } from './ui/SearchBox';
+import { SmallWindowNote } from './ui/SmallWindowNote';
 import { StatsPanel } from './ui/StatsPanel';
 import { StatusMessage } from './ui/StatusMessage';
 import { hasWebGL } from './ui/webgl';
@@ -142,6 +143,7 @@ export function App() {
     <>
       {screenOf()}
       {tourEl}
+      <SmallWindowNote />
     </>
   );
 

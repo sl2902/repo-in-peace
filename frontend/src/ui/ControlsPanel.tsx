@@ -86,8 +86,9 @@ export function ControlsPanel({ onBack }: { onBack?: () => void } = {}) {
       )}
       <div className="controls-buttons">
         {!touring && onBack && (
-          <button type="button" title="Back to the list of graveyards" onClick={onBack}>
-            ← Graveyards
+          <button type="button" title="Back to the list of graveyards" aria-label="← Graveyards" onClick={onBack}>
+            <span className="btn-icon" aria-hidden="true">←</span>
+            <span className="btn-label">Graveyards</span>
           </button>
         )}
         {!touring && (
@@ -95,12 +96,14 @@ export function ControlsPanel({ onBack }: { onBack?: () => void } = {}) {
         <button
           type="button"
           title="Fly back to the overview (Home or R)"
+          aria-label="Reset view"
           onClick={(event) => {
             resetView();
             event.currentTarget.blur(); // give the keyboard back to the scene
           }}
         >
-          Reset view
+          <span className="btn-icon" aria-hidden="true">⌂</span>
+          <span className="btn-label">Reset view</span>
         </button>
         <button
           type="button"

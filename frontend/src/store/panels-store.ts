@@ -86,6 +86,27 @@ export function settle(id: PanelId): void {
   }
 }
 
+/**
+ * After the window changes size, every open panel is checked again, oldest first, so the rule holds at the new size: a panel that now
+ * overlaps one opened after it is closed (the newer one stays), exactly as when it was opened. Once per frame at most.
+ */
+export function settleAll(): void {
+  for (const id of [...open].sort((a, b) => (openedAt.get(a) ?? 0) - (openedAt.get(b) ?? 0))) settle(id);
+}
+let resizeFrame = 0;
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', () => {
+    if (resizeFrame !== 0) return;
+    // Two frames: the panels fit themselves to the new size first (the list measures its room), then the rule is checked.
+    resizeFrame = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        resizeFrame = 0;
+        settleAll();
+      }),
+    );
+  });
+}
+
 /** Two frames: the first lets the panel lay out, the second lets panels that fit themselves around it (the list) do so. */
 export function settleSoon(id: PanelId): void {
   if (typeof requestAnimationFrame === 'undefined') return settle(id);

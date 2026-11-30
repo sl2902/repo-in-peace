@@ -768,7 +768,8 @@ test.describe('panels that scroll inside, and the search placeholder', () => {
   });
 
   test('the search box says "Search (/)" where the full placeholder does not fit, and the full one where it does', async ({ page }) => {
-    await openScene(page, 'demo.oikosledger', { width: 900, height: 700 });
+    // Below the supported width (the box fits the full placeholder from 900 px up since the side panels narrow with the window).
+    await openScene(page, 'demo.oikosledger', { width: 820, height: 700 });
     const box = page.getByRole('combobox', { name: 'Search graves by file name or path' });
     await expect(box).toHaveAttribute('placeholder', 'Search (/)');
     await page.setViewportSize({ width: 1280, height: 720 });

@@ -3,6 +3,9 @@
 
 :root {
   color-scheme: dark;
+  /* Side panel widths scale with the window, between a readable least and their full width (responsive request). */
+  --legend-w: clamp(16rem, 27vw, 21rem);
+  --detail-w: clamp(17rem, 28vw, 340px);
   --ink: #c9d6e8;
   --ink-dim: #7d8ca3;
   --night: #05070d;
@@ -270,7 +273,7 @@ body,
   top: 1rem;
   right: 1rem;
   z-index: 10;
-  width: 21rem;
+  width: var(--legend-w);
   max-width: calc(100vw - 2rem);
   background: var(--panel);
   border: 1px solid var(--rim);
@@ -645,7 +648,7 @@ body,
   position: fixed;
   top: 4rem; /* DetailPanel moves it below the legend or the stats panel when one is open on its side */
   z-index: 15;
-  width: 340px;
+  width: var(--detail-w);
   max-width: calc(100vw - 2rem);
   max-height: calc(100vh - 8rem);
   overflow: auto;
@@ -1053,7 +1056,7 @@ body,
   left: 50%;
   z-index: 14;
   width: 360px;
-  max-width: calc(100vw - 46rem); /* clear of the legend (21rem) on the right, and as far from the left */
+  max-width: calc(100vw - 2 * max(var(--legend-w), 20rem) - 4rem); /* clear of the legend on the right and the stats (20rem) on the left */
   min-width: 10rem;
   transform: translateX(-50%);
   font-size: 0.8rem;
@@ -1386,4 +1389,20 @@ body,
   font: inherit;
   white-space: nowrap;
   user-select: all;
+}
+
+/* Below the supported size (900 × 600): one small note; everything stays usable. */
+.small-window-note {
+  position: fixed;
+  left: 50%;
+  top: 0.25rem;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 0.1rem 0.6rem;
+  border-radius: 3px;
+  background: rgba(8, 12, 22, 0.85);
+  color: var(--ink-dim);
+  font-size: 0.7rem;
+  white-space: nowrap;
+  pointer-events: none;
 }

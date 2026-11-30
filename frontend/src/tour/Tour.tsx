@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FlowState } from '../model/app-flow';
 import { OPENING_DURATION_MS } from '../model/framing';
 import { RISE_END_S } from '../model/pr-scene';
@@ -423,11 +423,31 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     return () => window.clearInterval(timer);
   }, [id, chunks, phase, state.run]);
 
+  // The band and its controls, measured: --tour-strip is the height they take from the bottom (tour.css), whatever the text and size.
+  const tourBox = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = tourBox.current;
+    if (!el) return;
+    const set = (): void => {
+      const r = el.getBoundingClientRect();
+      document.documentElement.style.setProperty('--tour-strip', `${Math.ceil(window.innerHeight - r.top + 6)}px`);
+    };
+    set();
+    const observer = new ResizeObserver(set);
+    observer.observe(el);
+    window.addEventListener('resize', set);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', set);
+      document.documentElement.style.removeProperty('--tour-strip');
+    };
+  }, [ended]);
+
   return (
     <>
       {endCard && <EndCard onEnter={() => send('exit')} onReplay={() => send('replay')} />}
       {!ended && (
-        <div className="tour" role="region" aria-label="Guided tour">
+        <div ref={tourBox} className="tour" role="region" aria-label="Guided tour">
           <div className="tour-band">
             <p className="tour-caption" aria-live="polite" data-step={id} data-chunk={chunk}>
               {chunks[chunk]}
@@ -437,34 +457,37 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
           </div>
           <div className="tour-controls">
             {t.phase === 'paused' ? (
-              <button type="button" className="tour-primary" onClick={() => send('resume')}>
-                Resume tour
-              </button>
+              <TourButton label="Resume tour" icon="▶" className="tour-primary" onClick={() => send('resume')} />
             ) : (
-              <button type="button" onClick={() => send('pause')}>
-                Pause
-              </button>
+              <TourButton label="Pause" icon="⏸" onClick={() => send('pause')} />
             )}
-            <button type="button" onClick={() => send('back')} disabled={t.step === 0}>
-              Back
-            </button>
-            <button type="button" onClick={() => send('next')} disabled={t.step >= STEPS.length - 1}>
-              Next
-            </button>
-            <button type="button" aria-pressed={narrationMuted} onClick={() => setMuted((m) => !m)}>
-              {narrationMuted ? 'Unmute narration' : 'Mute narration'}
-            </button>
-            <button type="button" onClick={exitTour}>
-              Exit tour
-            </button>
+            <TourButton label="Back" icon="⏮" onClick={() => send('back')} disabled={t.step === 0} />
+            <TourButton label="Next" icon="⏭" onClick={() => send('next')} disabled={t.step >= STEPS.length - 1} />
+            <TourButton label={narrationMuted ? 'Unmute narration' : 'Mute narration'} icon={narrationMuted ? '🔇' : '🗣'} pressed={narrationMuted} onClick={() => setMuted((m) => !m)} />
+            <TourButton label="Exit tour" icon="✕" onClick={exitTour} />
             <span className="tour-progress" aria-live="polite">
               {t.step + 1} / {STEPS.length}
-              {t.phase === 'paused' ? ' · paused' : ''}
-              {mode === 'real' ? ' · real pull requests' : ''}
+              {/* The details drop first when space is tight (tour.css): "3 / 11" stays. */}
+              <span className="tour-progress-more">
+                {t.phase === 'paused' ? ' · paused' : ''}
+                {mode === 'real' ? ' · real pull requests' : ''}
+              </span>
             </span>
           </div>
         </div>
       )}
     </>
+  );
+}
+
+/** A tour bar button: its label, or on a narrow window its icon alone (tour.css), always with the label as its name and tooltip. */
+function TourButton({ label, icon, onClick, disabled, pressed, className }: { label: string; icon: string; onClick: () => void; disabled?: boolean; pressed?: boolean; className?: string }) {
+  return (
+    <button type="button" className={className} aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+      <span className="btn-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="btn-label">{label}</span>
+    </button>
   );
 }

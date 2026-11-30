@@ -1,19 +1,31 @@
 /* The guided tour (guided-tour spec): the caption band and its controls at the bottom, and the end card. Over every panel. */
 
-/* The caption band: at most 60% of the width (less on a small screen, to clear the side panels), centred and raised off the bottom edge, with the tour's controls centred under it, so
-   it covers none of the app's bottom-left buttons (a browser check measures it). Its height is fixed, and while the tour runs the
-   scene stops above it (html.touring), so every shot, the result shot too, frames what is seen. Two caption lines, the status line
-   and the note fit. */
+/* The caption band (responsive request): min(60% of the window, 720 px) wide, never narrower than 420 px (or the window less its
+   margins on a small one), centred and raised off the bottom edge; it grows in height to fit its text. The tour's controls sit centred
+   under it, on their own row. The tour measures the band and the controls (Tour.tsx) and sets --tour-strip, the height they take
+   from the bottom: the scene stops above it, and every panel's height is capped above it, so nothing overlaps whatever the size. */
 :root {
-  --tour-band-h: 6rem;
   --tour-controls-h: 1.9rem;
   --tour-gap: 0.45rem;
   --tour-bottom: 0.9rem;
-  --tour-strip: calc(var(--tour-bottom) + var(--tour-controls-h) + var(--tour-gap) + var(--tour-band-h) + 0.4rem);
+  --tour-strip: 9rem;
 }
 
 html.touring .scene {
   bottom: var(--tour-strip);
+}
+
+/* While the tour runs, the panels end above the band and its controls (they scroll inside, with the bottom fade). */
+html.touring .legend #legend-body,
+html.touring .stats #stats-body {
+  max-height: calc(100vh - var(--tour-strip) - 5rem);
+  overflow-y: auto;
+}
+html.touring .detail {
+  max-height: calc(100vh - var(--tour-strip) - 5rem);
+}
+html.touring .list {
+  bottom: calc(var(--tour-strip) + 0.4rem);
 }
 
 .tour {
@@ -21,9 +33,7 @@ html.touring .scene {
   left: 50%;
   bottom: var(--tour-bottom);
   transform: translateX(-50%);
-  /* 60% of the width at most, and clear of the side panels (the list and stats on the left, the legend and the details on the
-     right: the details are 340 px from 1rem, so 23rem each side with a little room). */
-  width: min(60vw, calc(100vw - 46rem));
+  width: max(min(420px, 100vw - 2rem), min(60vw, 720px));
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -35,7 +45,7 @@ html.touring .scene {
 .tour-band {
   box-sizing: border-box;
   width: 100%;
-  height: var(--tour-band-h);
+  min-height: 4.6rem;
   padding: 0.45rem 1.1rem 0.35rem;
   display: flex;
   flex-direction: column;
@@ -46,11 +56,22 @@ html.touring .scene {
 
 .tour-controls {
   box-sizing: border-box;
-  height: var(--tour-controls-h);
+  min-height: var(--tour-controls-h);
+  max-width: calc(100vw - 2rem);
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.5rem;
   align-items: center;
   justify-content: center;
+}
+
+.tour-controls button,
+.controls-buttons button {
+  white-space: nowrap;
+}
+
+.btn-icon {
+  display: none;
 }
 
 .tour button,
@@ -87,6 +108,7 @@ html.touring .scene {
   margin-left: 0.5rem;
   font-size: 0.8rem;
   color: var(--ink-dim);
+  white-space: nowrap;
 }
 
 /* Light text on the near-black band: about 12:1 contrast. Two lines at most (captions are cut into pieces that fit, script.ts). */
@@ -193,4 +215,26 @@ html.touring .scene {
 .panel-toggle.panel-title {
   cursor: default;
   user-select: none;
+}
+
+/* Narrow windows: the tour bar's and the bottom bar's buttons show their icons alone (their names and tooltips stay), and the step
+   status shortens to "3 / 11". */
+@media (max-width: 1100px) {
+  .tour-controls .btn-label {
+    display: none;
+  }
+  .tour-controls .btn-icon {
+    display: inline;
+  }
+  .tour-progress-more {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .controls-buttons .btn-label {
+    display: none;
+  }
+  .controls-buttons .btn-icon {
+    display: inline;
+  }
 }
