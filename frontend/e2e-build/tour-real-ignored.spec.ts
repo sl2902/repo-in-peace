@@ -31,6 +31,8 @@ test('production build: the real-mode text is not in the bundle', async ({ page 
   const scripts = await page.locator('script[src]').evaluateAll((els) => els.map((e) => (e as HTMLScriptElement).src));
   let text = '';
   for (const src of scripts) text += await (await page.request.get(src)).text();
-  expect(text).not.toContain('real pull requests');
+  // The real mode's own text: its step status and its lock tooltip. (The phrase "real pull requests" alone is also in the kiro clip's
+  // narration, which is bundled, so the status's exact text is looked for.)
+  expect(text).not.toContain(' · real pull requests');
   expect(text).not.toContain('Wait for the pull request');
 });
