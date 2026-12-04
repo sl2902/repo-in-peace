@@ -67,7 +67,7 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   const navRef = useRef(nav);
   navRef.current = nav;
   // How the current run was reached: `stepDone` continues from where the last step left the scene; anything else sets the step up.
-  const cause = useRef<'start' | 'stepDone' | 'jump'>('start');
+  const cause = useRef<'start' | 'stepDone' | 'jump' | 'replay'>('start');
   const playingSince = useRef(performance.now());
   const sceneAt = useRef(nav.screen === 'scene' ? performance.now() : Number.NaN);
   const manifest = useRef<Manifest | null>(null);
@@ -77,14 +77,32 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   const [status, setStatus] = useState<string | null>(null);
   const stepStartedAt = useRef(performance.now());
 
-  const send = (event: TourEvent): void =>
+  // Next and Back are locked while the graveyard isn't open and settled (landing, boot, digging, the opening move), while a real pull
+  // request is being opened, and while a step change is starting, so a step's actions never run before the scene exists and two steps
+  // never run at once. Pause and Exit always work.
+  const [openingDone, setOpeningDone] = useState(false);
+  const [prBusy, setPrBusy] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const changingRef = useRef(false);
+  const locked = nav.screen !== 'scene' || !openingDone || prBusy || changing;
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
+  const lockReason = prBusy ? 'Wait for the pull request' : 'Wait for the graveyard to open';
+
+  const send = (event: TourEvent): void => {
+    if ((event === 'next' || event === 'back') && (lockedRef.current || changingRef.current)) return;
+    if (event === 'next' || event === 'back') {
+      changingRef.current = true; // until the new step has set itself up (the run below)
+      setChanging(true);
+    }
     setState((prev) => {
       const t = tour(prev.t, event);
       const restart = event === 'back' || event === 'next' || event === 'resume' || event === 'replay';
       if (t === prev.t && !restart) return prev;
-      cause.current = event === 'stepDone' ? 'stepDone' : 'jump';
+      cause.current = event === 'stepDone' ? 'stepDone' : event === 'replay' ? 'replay' : 'jump';
       return { t, run: restart ? prev.run + 1 : prev.run };
     });
+  };
 
   useEffect(() => {
     if (nav.screen === 'scene') sceneAt.current = performance.now();
@@ -219,6 +237,10 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
       // One tick first: a run cancelled at once (React's StrictMode runs effects twice in development) then does nothing at all, so the
       // address is pushed once.
       if (!(await hold(0, alive))) return false;
+      setPrBusy(false);
+      // The intro from the start (or Replay) goes through the boot screen and the opening move: locked until it has settled.
+      if (stepIndex === 0 && (how === 'start' || how === 'replay')) setOpeningDone(false);
+      introOverScene.current = stepIndex === 0 && how !== 'start' && how !== 'replay' && navRef.current.screen === 'scene';
       stashPrs(TOUR_GRAVES);
       setEndCard(false);
       setStatus(null);
@@ -229,6 +251,8 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
       if (how !== 'start') clearSelection();
       if (how !== 'stepDone') setUp(stepIndex);
       stepStartedAt.current = performance.now();
+      changingRef.current = false; // the new step is set up: Next and Back may move on again
+      setChanging(false);
       // The clip: the first one was started by the click; a step that is set up again plays its clip from the start.
       if (!(how === 'start' && isClipPlaying(step.id))) startClip(step.id);
       const clipS = manifest.current?.steps[step.id]?.seconds;
@@ -248,6 +272,9 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     };
     // `state.run` restarts the step (Back, Next, Resume, Replay) even when the step number is the same.
   }, [stepIndex, phase, state.run]);
+
+  /** Back (or Resume) into the intro from the graveyard: its narration over the loaded scene, never the boot or digging screens again. */
+  const introOverScene = useRef(false);
 
   /** Puts the scene in the state a step starts from (Back, Next, Resume): its selection, and the tour's pull requests so far. */
   function setUp(index: number): void {
@@ -272,7 +299,14 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     const n = navRef.current;
     switch (action.kind) {
       case 'boot': {
-        // From wherever the app is (Back or Replay from the scene), through the landing page and the boot screen, to the digging.
+        // Back into the intro over the open graveyard: a cut to the establishing shot, no screens.
+        if (introOverScene.current) {
+          overview(true);
+          return alive();
+        }
+        // Resumed while the graveyard is already loading: wait for it.
+        if (n.screen === 'digging') return waitFor(() => navRef.current.screen === 'scene' && navRef.current.demo === TOUR_GRAVEYARD, alive);
+        // From wherever the app is (Replay from the scene), through the landing page and the boot screen, to the digging.
         if (n.screen !== 'landing' && n.screen !== 'boot') {
           n.toLanding();
           if (!(await waitFor(() => navRef.current.screen === 'landing', alive))) return false;
@@ -290,9 +324,11 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
         return waitFor(() => navRef.current.screen === 'scene' && navRef.current.demo === TOUR_GRAVEYARD, alive);
       }
       case 'opening': {
-        const noOpening = cut || (import.meta.env.DEV && window.__repoInPeaceNoOpening === true);
+        const noOpening = cut || introOverScene.current || (import.meta.env.DEV && window.__repoInPeaceNoOpening === true);
         const left = noOpening ? 0 : (sceneAt.current + OPENING_DURATION_MS - performance.now()) / 1000;
-        return hold(Math.max(0, left), alive);
+        const ok = await hold(Math.max(0, left), alive);
+        if (ok) setOpeningDone(true); // the graveyard is open and settled: Next and Back work from here
+        return ok;
       }
       case 'pan':
         panTo(panPose, action.seconds, cut);
@@ -364,6 +400,19 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     return hold(1, alive);
   }
 
+  /** `?tour=real`: Bury or Resurrect through the panel's own buttons, as a visitor would; resolves once the result shows (or on giving up). */
+  async function openReal(action: 'bury' | 'resurrect', key: string, alive: () => boolean): Promise<boolean> {
+    const verb = action === 'bury' ? 'Bury' : 'Resurrect';
+    if (!(await waitFor(() => panelButton(verb) !== undefined, alive, 10))) return alive();
+    panelButton(verb)!.click();
+    if (!(await waitFor(() => panelButton('Open pull request') !== undefined, alive, 10))) return alive();
+    if (!(await hold(1, alive))) return false;
+    panelButton('Open pull request')!.click();
+    // The request runs under the normal limits; an error stays on the panel and the tour moves on.
+    await waitFor(() => getPrSession().prs.has(key) || getPrSession().requests.get(key)?.state === 'error', alive, 45);
+    return alive();
+  }
+
   /** Bury or Resurrect: a preview by default (no request leaves the page), or through the panel's own buttons with `?tour=real`. */
   async function act(action: 'bury' | 'resurrect', path: string, alive: () => boolean): Promise<boolean> {
     const kind = kindOf(path);
@@ -371,14 +420,13 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     dropPr(kind, path);
     prSceneDebug.frames.delete(path);
     if (mode === 'real') {
-      const verb = action === 'bury' ? 'Bury' : 'Resurrect';
-      if (!(await waitFor(() => panelButton(verb) !== undefined, alive, 10))) return alive();
-      panelButton(verb)!.click();
-      if (!(await waitFor(() => panelButton('Open pull request') !== undefined, alive, 10))) return alive();
-      if (!(await hold(1, alive))) return false;
-      panelButton('Open pull request')!.click();
-      // The request runs under the normal limits; an error stays on the panel and the tour moves on.
-      await waitFor(() => getPrSession().prs.has(key) || getPrSession().requests.get(key)?.state === 'error', alive, 45);
+      // From confirming until the result shows, Next and Back wait (the request can't be called back).
+      setPrBusy(true);
+      try {
+        if (!(await openReal(action, key, alive))) return false;
+      } finally {
+        setPrBusy(false);
+      }
     } else {
       setPrRequest(kind, path, { state: 'confirming' });
       if (!(await hold(1, alive))) return false;
@@ -461,8 +509,8 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
             ) : (
               <TourButton label="Pause" icon="⏸" onClick={() => send('pause')} />
             )}
-            <TourButton label="Back" icon="⏮" onClick={() => send('back')} disabled={t.step === 0} />
-            <TourButton label="Next" icon="⏭" onClick={() => send('next')} disabled={t.step >= STEPS.length - 1} />
+            <TourButton label="Back" icon="⏮" onClick={() => send('back')} disabled={t.step === 0 || locked} title={locked ? lockReason : undefined} />
+            <TourButton label="Next" icon="⏭" onClick={() => send('next')} disabled={t.step >= STEPS.length - 1 || locked} title={locked ? lockReason : undefined} />
             <TourButton label={narrationMuted ? 'Unmute narration' : 'Mute narration'} icon={narrationMuted ? '🔇' : '🗣'} pressed={narrationMuted} onClick={() => setMuted((m) => !m)} />
             <TourButton label="Exit tour" icon="✕" onClick={exitTour} />
             <span className="tour-progress" aria-live="polite">
@@ -481,9 +529,9 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
 }
 
 /** A tour bar button: its label, or on a narrow window its icon alone (tour.css), always with the label as its name and tooltip. */
-function TourButton({ label, icon, onClick, disabled, pressed, className }: { label: string; icon: string; onClick: () => void; disabled?: boolean; pressed?: boolean; className?: string }) {
+function TourButton({ label, icon, onClick, disabled, pressed, className, title }: { label: string; icon: string; onClick: () => void; disabled?: boolean; pressed?: boolean; className?: string; title?: string }) {
   return (
-    <button type="button" className={className} aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+    <button type="button" className={className} aria-label={label} title={title ?? label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
       <span className="btn-icon" aria-hidden="true">
         {icon}
       </span>
