@@ -142,11 +142,21 @@ export function stashPrs(paths: readonly string[]): void {
   notify();
 }
 
-/** Drops whatever the tour recorded for its graves (its previews) and puts the stashed records back. */
+/**
+ * Drops the tour's previews on its graves and puts the stashed records back. A real pull request the tour opened (`?tour=real`) stays,
+ * as any real one does: a grave stays changed only when a real pull request was opened.
+ */
 export function restorePrs(): void {
   if (stashed === null) return;
   const prs = new Map(session.prs);
-  for (const key of stashed.keys) prs.delete(key);
+  for (const key of stashed.keys) {
+    const record = prs.get(key);
+    if (record !== undefined && record.preview !== true) {
+      stashed.prs.delete(key); // the real one opened during the tour wins over what was stashed
+      continue;
+    }
+    prs.delete(key);
+  }
   for (const [key, record] of stashed.prs) prs.set(key, record);
   const requests = new Map(session.requests);
   for (const key of stashed.keys) requests.delete(key);

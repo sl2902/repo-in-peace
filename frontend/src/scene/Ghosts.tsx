@@ -13,7 +13,7 @@ import { makeTagAtlas } from './ghost-tag-atlas';
 import { makeTagGeometry, makeTagMaterial } from './ghost-tag-material';
 import { useRimHighlight } from './highlight';
 import { noRaycast, placement } from './instances';
-import { currentOverrides, frameOf } from './pr-overrides';
+import { currentOverrides, frameOf, prDrawnDebug } from './pr-overrides';
 
 /**
  * The ghosts, three instanced meshes (three draw calls however many ghosts there are):
@@ -125,8 +125,10 @@ export function Ghosts({ model }: { model: SceneModel }) {
     const values = assets.scream.array as Float32Array;
     let changed = false;
     let moved = false;
+    const live = new Set<number>();
     for (const o of currentOverrides(model)) {
       if (o.kind !== 'risen') continue;
+      live.add(o.index);
       const frame = frameOf(o, now);
       if (frame.kind !== 'risen') continue;
       const at = o.index * 4;
@@ -146,7 +148,19 @@ export function Ghosts({ model }: { model: SceneModel }) {
       pools.current?.setMatrixAt(o.index, placement(layout.x, away, layout.z, 1, 1, 1));
       moved = true;
     }
+    // A Resurrect that is gone (the tour's preview undone, Back over its step): the ghost floats over its grave again, with its tag and
+    // pool, and no scream (the starting values: mouth 0, rise 0, stretch 1, fade 1).
+    for (const index of [...shown.current.keys()]) {
+      if (live.has(index)) continue;
+      shown.current.delete(index);
+      values.set([0, 0, 1, 1], index * 4);
+      changed = true;
+      const { layout } = ghosts[index]!;
+      for (const mesh of [body.current, tags.current, pools.current]) mesh?.setMatrixAt(index, placement(layout.x, 0, layout.z, 1, 1, 1));
+      moved = true;
+    }
     if (changed) assets.scream.needsUpdate = true;
+    if (moved) prDrawnDebug.ghosts = new Set([...shown.current.keys()].map((i) => ghosts[i]!.ghost.path));
     if (moved) for (const mesh of [body.current, tags.current, pools.current]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
   });
 

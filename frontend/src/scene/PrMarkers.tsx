@@ -6,7 +6,7 @@ import { makeGraveMoundGeometry } from './grave-mound-geometry';
 import type { SceneModel } from '../model/scene-model';
 import { noRaycast, placement } from './instances';
 import { GLYPHS, makeMarkerAtlas } from './pr-marker-atlas';
-import { currentOverrides, frameOf } from './pr-overrides';
+import { currentOverrides, frameOf, prDrawnDebug } from './pr-overrides';
 
 /**
  * What a session's pull requests leave in the scene (bury-and-resurrect Req 10.1, 10.2, 10.6): a fresh grave where a buried stone stood
@@ -97,9 +97,11 @@ export function PrMarkers({ model }: { model: SceneModel }) {
   const drawn = useRef(new Map<number, { heap: number; shown: number }>());
   useFrame(() => {
     let moved = false;
+    const live = new Set<number>();
     for (const o of currentOverrides(model)) {
       const slot = slotOfOverride(o);
       if (slot === undefined) continue;
+      live.add(slot);
       const frame = frameOf(o);
       const heap = frame.kind === 'buried' ? frame.mound : frame.solid;
       // The stake rises with the mound, or when the gravedigger plants it.
@@ -131,6 +133,16 @@ export function PrMarkers({ model }: { model: SceneModel }) {
       }
       assets.cells.needsUpdate = true;
     }
+    // A pull request that is gone (the tour's preview undone, Back over its step): no mound, stake, plaque or glyphs in its slot.
+    for (const slot of [...drawn.current.keys()]) {
+      if (live.has(slot)) continue;
+      drawn.current.delete(slot);
+      const away = placement(0, -1000, 0, 0, 0, 0);
+      for (const mesh of [mounds.current, posts.current, plates.current]) mesh?.setMatrixAt(slot, away);
+      for (let j = 0; j < MAX_GLYPHS; j++) glyphs.current?.setMatrixAt(slot * MAX_GLYPHS + j, away);
+      moved = true;
+    }
+    if (moved) prDrawnDebug.markers = new Set([...drawn.current].filter(([, d]) => d.heap > 0 || d.shown > 0).map(([slot]) => slot));
     if (moved) for (const mesh of [mounds.current, posts.current, plates.current, glyphs.current]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
   });
 

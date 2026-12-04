@@ -51,6 +51,11 @@ export function startGravediggers(model: SceneModel, camera: () => { x: number; 
       if (pr !== undefined) edit().set(path, { ...job, outcome: { kind: 'success', at: Math.max(pr.openedAt, job.start) } });
       else if (request?.state !== 'opening') edit().set(path, { ...job, outcome: { kind: 'failure', at: Math.max(now(), job.start) } });
     }
+    // A Bury whose pull request has gone from the session (the tour's preview undone, Back over its step): its gravedigger goes too.
+    for (const [path, job] of next ?? jobs) {
+      if (job.outcome?.kind !== 'success' || prs.has(`file:${path}`) || requests.has(`file:${path}`)) continue;
+      edit().delete(path);
+    }
     if (next !== null) {
       jobs = next;
       changed();

@@ -9,7 +9,7 @@ import { animationTime } from './animation-clock';
 import { ENGRAVE_CAPACITY, makeEngravingAtlas } from './engraving-atlas';
 import { useRimHighlight } from './highlight';
 import { noRaycast, placement } from './instances';
-import { currentOverrides, frameOf } from './pr-overrides';
+import { currentOverrides, frameOf, prDrawnDebug } from './pr-overrides';
 import { makeStoneMaterial } from './stone-material';
 import { makeTombstoneGeometry } from './tombstone-geometry';
 
@@ -67,8 +67,10 @@ export function RisenStones({ model }: { model: SceneModel }) {
     if (!mesh) return;
     const fades = assets.fade.array as Float32Array;
     let changed = false;
+    const live = new Set<number>();
     for (const o of currentOverrides(model)) {
       if (o.kind !== 'risen') continue;
+      live.add(o.index);
       const frame = frameOf(o);
       if (frame.kind !== 'risen' || shown.current.get(o.index) === frame.solid) continue;
       shown.current.set(o.index, frame.solid);
@@ -80,9 +82,19 @@ export function RisenStones({ model }: { model: SceneModel }) {
       fades[o.index] = frame.solid;
       changed = true;
     }
+    // A Resurrect that is gone: no stone at the ghost's spot.
+    for (const index of [...shown.current.keys()]) {
+      if (live.has(index)) continue;
+      shown.current.delete(index);
+      const { layout } = ghosts[index]!;
+      mesh.setMatrixAt(index, placement(layout.x, 0, layout.z, 0, 0, 0));
+      fades[index] = 0;
+      changed = true;
+    }
     if (changed) {
       mesh.instanceMatrix.needsUpdate = true;
       assets.fade.needsUpdate = true;
+      prDrawnDebug.risen = new Set([...shown.current].filter(([, s]) => s > 0).map(([i]) => ghosts[i]!.ghost.path));
     }
   });
 

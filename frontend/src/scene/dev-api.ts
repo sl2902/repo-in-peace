@@ -6,7 +6,7 @@ import { diggersNow } from './gravedigger-state';
 import { ghostWaitDebug } from './Ghosts';
 import { skyEventDebug } from './SkyEvents';
 import { freezeAnimation, freezeAnimationAt, isReducedMotion, resumeAnimation } from './animation-clock';
-import { prSceneDebug, type OverrideFrame } from './pr-overrides';
+import { prDrawnDebug, prSceneDebug, type OverrideFrame } from './pr-overrides';
 import { witchDebug } from './Witch';
 import type { WitchState } from '../model/witch';
 import { getPrSession } from '../store/pr-store';
@@ -52,6 +52,8 @@ export interface RepoInPeaceDevApi {
   getNarration: () => ReturnType<typeof narrationDebug>;
   /** Opens or closes a panel as the tour does (its headers are not buttons during the tour). */
   setPanelOpen: (id: PanelId, open: boolean) => void;
+  /** What the scene draws changed for pull requests now: sunk stones, ghosts gone, risen stones (paths), and how many stakes. */
+  getPrDrawn: () => { stones: string[]; ghosts: string[]; risen: string[]; stakes: number };
   getGravediggers: () => Array<{ path: string; phase: string; opacity: number; x: number; z: number; yaw: number }>;
   /** The witch on her broom, where she was last drawn, or null when she is not in the sky. */
   getWitch: () => WitchState | null;
@@ -117,6 +119,7 @@ export function installDevApi(
     getGhostWait: (path) => ghostWaitDebug.values.get(path) ?? 0,
     getNarration: () => narrationDebug(),
     setPanelOpen: (id, open) => setPanelOpen(id, open),
+    getPrDrawn: () => ({ stones: [...prDrawnDebug.stones].sort(), ghosts: [...prDrawnDebug.ghosts].sort(), risen: [...prDrawnDebug.risen].sort(), stakes: prDrawnDebug.markers.size }),
     getSkyEvent: () => (skyEventDebug.state ? { ...skyEventDebug.state } : null),
     getPullRequests: () => Object.fromEntries([...getPrSession().prs].map(([k, p]) => [k, { action: p.action, number: p.number, existing: p.existing, ...(p.preview ? { preview: true } : {}) }])),
     getOverrideFrame: (path) => prSceneDebug.frames.get(path) ?? null,

@@ -199,7 +199,7 @@ export const startTour = (): TourState => ({ step: 0, phase: 'playing' });
 /**
  * The next state. Total: every event is valid in every state, and one that doesn't apply leaves the state as it is. Next and Back go to
  * the start of a step (the runner sets the scene up for it); stepDone moves on, and after the last step the tour has ended (the end
- * card stays). Exit is final; Replay starts again from an ended tour.
+ * card stays). Exit is final; Replay starts again from the last step or an ended tour (the end card).
  */
 export function tour(state: TourState, event: TourEvent, steps: number = STEPS.length): TourState {
   if (state.phase === 'exited') return state;
@@ -207,7 +207,8 @@ export function tour(state: TourState, event: TourEvent, steps: number = STEPS.l
     case 'exit':
       return { ...state, phase: 'exited' };
     case 'replay':
-      return state.phase === 'ended' ? startTour() : state;
+      // From the end card: it shows while the last step's narration still plays, so the last step counts as well as the end.
+      return state.phase === 'ended' || state.step === steps - 1 ? startTour() : state;
     case 'pause':
     case 'cameraInput':
       return state.phase === 'playing' ? { ...state, phase: 'paused' } : state;

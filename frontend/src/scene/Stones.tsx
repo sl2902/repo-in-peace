@@ -12,7 +12,7 @@ import { obstruction } from './obstruction-state';
 import { makeStoneMaterial } from './stone-material';
 import { makeTombstoneGeometry } from './tombstone-geometry';
 import { noRaycast, placement } from './instances';
-import { currentOverrides, frameOf } from './pr-overrides';
+import { currentOverrides, frameOf, prDrawnDebug } from './pr-overrides';
 
 /**
  * The tombstones: one instanced mesh, one draw call. Each instance has its position and, for an ancient stone, its
@@ -76,18 +76,32 @@ export function Stones({ model }: { model: SceneModel }) {
     const mesh = ref.current;
     if (!mesh) return;
     let moved = false;
+    const place = (index: number, sink: number): void => {
+      const { layout, visual } = stones[index]!;
+      const q = leanQuaternion(visual.leanDegrees, visual.leanDirection);
+      turn.set(q.x, q.y, q.z, q.w);
+      mesh.setMatrixAt(index, placement(layout.x, -sink * (layout.height + 0.4), layout.z, 1, 1, 1, turn));
+      moved = true;
+    };
+    const live = new Set<number>();
     for (const o of currentOverrides(model)) {
       if (o.kind !== 'buried') continue;
+      live.add(o.index);
       const frame = frameOf(o);
       if (frame.kind !== 'buried' || sunk.current.get(o.index) === frame.sink) continue;
       sunk.current.set(o.index, frame.sink);
-      const { layout, visual } = stones[o.index]!;
-      const q = leanQuaternion(visual.leanDegrees, visual.leanDirection);
-      turn.set(q.x, q.y, q.z, q.w);
-      mesh.setMatrixAt(o.index, placement(layout.x, -frame.sink * (layout.height + 0.4), layout.z, 1, 1, 1, turn));
-      moved = true;
+      place(o.index, frame.sink);
     }
-    if (moved) mesh.instanceMatrix.needsUpdate = true;
+    // A Bury that is gone (the tour's preview undone, Back over its step): the stone stands again.
+    for (const index of [...sunk.current.keys()]) {
+      if (live.has(index)) continue;
+      sunk.current.delete(index);
+      place(index, 0);
+    }
+    if (moved) {
+      mesh.instanceMatrix.needsUpdate = true;
+      prDrawnDebug.stones = new Set([...sunk.current].filter(([, s]) => s > 0).map(([i]) => stones[i]!.file.path));
+    }
   });
   useFrame(({ clock }, delta) => {
     assets.uniforms.uTime.value = animationTime(clock.elapsedTime);

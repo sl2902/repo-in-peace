@@ -155,9 +155,11 @@ export function Candles({ model }: { model: SceneModel }) {
   useFrame(({ clock }) => {
     assets.uniforms.uTime.value = animationTime(clock.elapsedTime);
     let moved = false;
+    const live = new Set<number>();
     for (const o of currentOverrides(model)) {
       const i = o.kind === 'buried' ? spotOf.get(o.path) : undefined;
       if (i === undefined) continue;
+      live.add(i);
       const frame = frameOf(o);
       if (frame.kind !== 'buried' || sunk.current.get(i) === frame.sink) continue;
       sunk.current.set(i, frame.sink);
@@ -165,6 +167,14 @@ export function Candles({ model }: { model: SceneModel }) {
       // Below the ground at the end, far enough that the glow (a card built around its centre, which ignores scale) can't show.
       const y = frame.sink >= 1 ? -1000 : -frame.sink * 1.2;
       for (const mesh of [wax.current, flame.current]) mesh?.setMatrixAt(i, placement(spot.x, y, spot.z, 1, 1, 1));
+      moved = true;
+    }
+    // A Bury that is gone: the candle is back at its foot.
+    for (const i of [...sunk.current.keys()]) {
+      if (live.has(i)) continue;
+      sunk.current.delete(i);
+      const spot = spots[i]!;
+      for (const mesh of [wax.current, flame.current]) mesh?.setMatrixAt(i, placement(spot.x, 0, spot.z, 1, 1, 1));
       moved = true;
     }
     if (moved) for (const mesh of [wax.current, flame.current]) if (mesh) mesh.instanceMatrix.needsUpdate = true;

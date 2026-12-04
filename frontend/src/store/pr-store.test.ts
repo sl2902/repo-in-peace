@@ -56,7 +56,7 @@ describe('P5: the tour\'s snapshot state', () => {
         stashPrs(toStash);
         for (const p of toStash) expect(getPrSession().prs.has(graveKey('file', p))).toBe(false);
         for (const p of inSession.filter((x) => !toStash.includes(x))) expect(getPrSession().prs.has(graveKey('file', p))).toBe(true);
-        if (preview && toStash[0]) recordPr('file', toStash[0], rec(99)); // the tour's preview
+        if (preview && toStash[0]) recordPr('file', toStash[0], { ...rec(99), preview: true }); // the tour's preview
         restorePrs();
         expect([...getPrSession().prs].sort()).toEqual([...before].sort());
       }),
@@ -72,5 +72,20 @@ it('a pull request found open while the tour runs is kept for when it ends', () 
   expect(getPrSession().prs.has(graveKey('file', 'a.ts'))).toBe(false);
   restorePrs();
   expect(getPrSession().prs.get(graveKey('file', 'a.ts'))).toMatchObject({ number: 4, found: true });
+  clearPrSession();
+});
+
+it('restore drops the tour\'s previews but keeps a real pull request it opened (?tour=real), and leaves other graves alone', () => {
+  clearPrSession();
+  const real = { action: 'bury' as const, number: 12, url: null, existing: false, fake: false, openedAt: 5 };
+  recordPr('file', 'mine.ts', { ...real, number: 3 }); // the visitor's own Bury before the tour, on a grave the tour doesn't use
+  stashPrs(['a.ts', 'b.ts']);
+  recordPr('file', 'a.ts', { ...real, number: 0, fake: true, preview: true });
+  recordPr('file', 'b.ts', real);
+  restorePrs();
+  const prs = getPrSession().prs;
+  expect(prs.has(graveKey('file', 'a.ts'))).toBe(false);
+  expect(prs.get(graveKey('file', 'b.ts'))).toMatchObject({ number: 12 });
+  expect(prs.get(graveKey('file', 'mine.ts'))).toMatchObject({ number: 3 });
   clearPrSession();
 });
