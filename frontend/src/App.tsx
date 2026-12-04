@@ -25,12 +25,11 @@ import { clearSelection } from './store/selection-store';
 import { clearPrSession, recordFoundPrs } from './store/pr-store';
 import { resetPanels } from './store/panels-store';
 import { availability, fetchOpenPrs, fetchPrConfig, type PrConfigAnswer } from './ui/pr-client';
-import { FIRST_STEP, Tour, type TourMode } from './tour/Tour';
+import { FIRST_STEP, Tour } from './tour/Tour';
+import { tourModeOf, type TourMode } from './tour/mode';
 import { startClip, unlockNarration } from './tour/audio';
 import { STEPS as TOUR_STEPS } from './tour/script';
 
-/** `?tour=real` on the landing page: the tour's Bury and Resurrect open real pull requests; otherwise they are previews. */
-const tourModeOf = (search: string): TourMode => (new URLSearchParams(search).get('tour') === 'real' ? 'real' : 'preview');
 
 /** Development builds only: the performance overlay and the other extras (`dev/DevExtras.tsx`). Null, and not in the bundle, in production. */
 const DevExtras = import.meta.env.DEV ? lazy(() => import('./dev/DevExtras')) : null;

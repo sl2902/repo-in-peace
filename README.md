@@ -47,7 +47,7 @@ npm install
 npm run dev        # http://localhost:5173/
 ```
 
-1. **Landing page.** The bare address shows the logo, the title and two buttons; **Enter the graveyard** opens the boot screen at `?boot`, and Back returns to the landing page; **Take the tour** starts the narrated guided tour of the `repo-in-peace` graveyard (`?tour=real` on the landing page makes its Bury and Resurrect open real pull requests).
+1. **Landing page.** The bare address shows the logo, the title and two buttons; **Enter the graveyard** opens the boot screen at `?boot`, and Back returns to the landing page; **Take the tour** starts the narrated guided tour of the `repo-in-peace` graveyard (on the local dev server only, `?tour=real` on the landing page makes its Bury and Resurrect open real pull requests, for recording the demo video; the live site always runs the tour as a preview).
 2. **Boot screen.** A green terminal that types a short boot (any key or click skips it) and lists the demo graveyards with their file counts; the first is marked, so Enter opens it. **Open a graveyard file…** (or a file dropped on the screen) reads a `.graveyard.json` in your browser only. No file yet? See [Analyse your own repo](#analyse-your-own-repo).
 3. **Digging.** A short screen while the file loads and the scene is built, with the real counts ("exhuming 129 graves…").
 4. **Scene.** The camera rises from a low shot into the overview (any input ends the move). Hover a grave for a summary line, click it for the detail panel, browse every grave in the list, or search with `/` or Cmd+K. "← Graveyards" (or the browser's Back) returns to the boot screen.

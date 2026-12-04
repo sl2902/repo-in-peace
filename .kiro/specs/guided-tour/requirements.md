@@ -40,7 +40,7 @@ The tour SHALL never visit, select or act on `analyser/src/bin.ts` (the npx entr
 ## 4. Bury and Resurrect in the tour
 0. During the tour its graves SHALL start in their snapshot state, ignoring any open pull request (found on load, or opened earlier in the session); the live state SHALL be shown again when the tour ends or is exited.
 1. By default both SHALL be previews: the animations and sounds play, no request reaches the PR function, and the stake reads "PR preview".
-2. With `?tour=real` in the address, both SHALL open real pull requests through the normal flow and its limits.
+2. With `?tour=real` in the address, both SHALL open real pull requests through the normal flow and its limits, **on the local dev server only** (for recording the demo video). A production build SHALL ignore `?tour=real` and always run the preview, with no request to the PR function from the tour and no real-mode text in the bundle; visitors open pull requests with the app's own Bury and Resurrect buttons. In local real mode, Next, Back, Pause and Exit wait from the confirmation until the result shows. (Revised.)
 3. The narration SHALL describe the real behaviour either way.
 
 ## 5. Narration, captions and sound

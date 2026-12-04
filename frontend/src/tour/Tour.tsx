@@ -19,7 +19,8 @@ import { getTouring, setTouring } from './touring';
 import { shortcutFor } from '../model/shortcuts';
 import { ownsKeys } from '../model/fly-controls';
 
-export type TourMode = 'preview' | 'real';
+import type { TourMode } from './mode';
+export type { TourMode } from './mode';
 
 /** What the tour needs from the app: the screen now, and the moves the landing page and boot screen make. */
 export interface TourNav {
@@ -62,7 +63,10 @@ const panelButton = (name: string): HTMLButtonElement | undefined =>
  * and offers Pause/Resume, Back, Next and Exit (Esc). Camera input pauses it; Resume starts the step again. Its graves start in their
  * snapshot state (pull requests stashed) and the live state comes back at the end or on Exit.
  */
-export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onExit: (toLanding: boolean) => void }) {
+export function Tour({ mode: asked, nav, onExit }: { mode: TourMode; nav: TourNav; onExit: (toLanding: boolean) => void }) {
+  // Real pull requests from the tour only on the dev server (tour/mode.ts); in a production build this is always 'preview', and the
+  // real-mode code below is dropped from the bundle.
+  const mode: TourMode = import.meta.env.DEV ? asked : 'preview';
   const [state, setState] = useState<{ t: TourState; run: number }>({ t: startTour(), run: 0 });
   const navRef = useRef(nav);
   navRef.current = nav;
@@ -84,10 +88,15 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   const [prBusy, setPrBusy] = useState(false);
   const [changing, setChanging] = useState(false);
   const changingRef = useRef(false);
-  const locked = nav.screen !== 'scene' || !openingDone || prBusy || changing;
+  // Waiting for a real pull request: local real mode only, so in a production build this is false and its strings are not in the bundle.
+  const busy = import.meta.env.DEV && prBusy;
+  const locked = nav.screen !== 'scene' || !openingDone || busy || changing;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
-  const lockReason = prBusy ? 'Wait for the pull request' : 'Wait for the graveyard to open';
+  const lockReason = busy ? 'Wait for the pull request' : 'Wait for the graveyard to open';
+  // Local real mode only (prBusy is never set in a production build): Pause and Exit wait for the pull request's result too.
+  const prBusyRef = useRef(false);
+  prBusyRef.current = busy;
 
   const send = (event: TourEvent): void => {
     if ((event === 'next' || event === 'back') && (lockedRef.current || changingRef.current)) return;
@@ -126,6 +135,7 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
   // Exit tour and Esc go back to the landing page; leaving another way (the end card's Enter the graveyard, the browser's Back) stays.
   const exitToLanding = useRef(false);
   const exitTour = (): void => {
+    if (prBusyRef.current) return;
     exitToLanding.current = true;
     send('exit');
   };
@@ -419,8 +429,8 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     const key = graveKey(kind, path);
     dropPr(kind, path);
     prSceneDebug.frames.delete(path);
-    if (mode === 'real') {
-      // From confirming until the result shows, Next and Back wait (the request can't be called back).
+    if (import.meta.env.DEV && mode === 'real') {
+      // From confirming until the result shows, Next, Back, Pause and Exit wait (the request can't be called back).
       setPrBusy(true);
       try {
         if (!(await openReal(action, key, alive))) return false;
@@ -441,7 +451,7 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
     if (record === undefined) return true;
     made.current.set(path, record);
     // With a real pull request, its link shows in the panel for a moment before the tour moves on.
-    const linkShownUntil = performance.now() + (mode === 'real' ? 2500 : 0);
+    const linkShownUntil = performance.now() + (import.meta.env.DEV && mode === 'real' ? 2500 : 0);
     // Until the stake stands on its mound, or the new stone and its stake have formed.
     const done = (): boolean => {
       const f = prSceneDebug.frames.get(path);
@@ -507,18 +517,18 @@ export function Tour({ mode, nav, onExit }: { mode: TourMode; nav: TourNav; onEx
             {t.phase === 'paused' ? (
               <TourButton label="Resume tour" icon="▶" className="tour-primary" onClick={() => send('resume')} />
             ) : (
-              <TourButton label="Pause" icon="⏸" onClick={() => send('pause')} />
+              <TourButton label="Pause" icon="⏸" onClick={() => send('pause')} disabled={busy} title={busy ? 'Wait for the pull request' : undefined} />
             )}
             <TourButton label="Back" icon="⏮" onClick={() => send('back')} disabled={t.step === 0 || locked} title={locked ? lockReason : undefined} />
             <TourButton label="Next" icon="⏭" onClick={() => send('next')} disabled={t.step >= STEPS.length - 1 || locked} title={locked ? lockReason : undefined} />
             <TourButton label={narrationMuted ? 'Unmute narration' : 'Mute narration'} icon={narrationMuted ? '🔇' : '🗣'} pressed={narrationMuted} onClick={() => setMuted((m) => !m)} />
-            <TourButton label="Exit tour" icon="✕" onClick={exitTour} />
+            <TourButton label="Exit tour" icon="✕" onClick={exitTour} disabled={busy} title={busy ? 'Wait for the pull request' : undefined} />
             <span className="tour-progress" aria-live="polite">
               {t.step + 1} / {STEPS.length}
               {/* The details drop first when space is tight (tour.css): "3 / 11" stays. */}
               <span className="tour-progress-more">
                 {t.phase === 'paused' ? ' · paused' : ''}
-                {mode === 'real' ? ' · real pull requests' : ''}
+                {import.meta.env.DEV && mode === 'real' ? ' · real pull requests' : ''}
               </span>
             </span>
           </div>

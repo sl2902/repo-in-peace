@@ -66,7 +66,7 @@ test('from step 2, Back plays the intro over the open graveyard, with no boot or
   await expect(next(page)).toBeEnabled({ timeout: 10_000 }); // the opening is not replayed: unlocked at once
 });
 
-test('real mode: while the pull request is being opened, Next and Back stay disabled until its result shows', async ({ page }) => {
+test('real mode (dev server only): while the pull request is being opened, Next, Back, Pause and Exit stay disabled until its result shows', async ({ page }) => {
   test.setTimeout(240_000);
   // A slow fake pull request server: each Bury or Resurrect request answers after 6 s.
   await page.route((u) => u.pathname === '/api/pr' && !u.searchParams.has('open'), async (route) => {
@@ -84,8 +84,14 @@ test('real mode: while the pull request is being opened, Next and Back stay disa
   await expect(page.getByRole('complementary', { name: 'Selected grave' }).getByText(/Opening pull request|Still working/)).toBeVisible({ timeout: 20_000 });
   await expect(next(page)).toBeDisabled();
   await expect(next(page)).toHaveAttribute('title', 'Wait for the pull request');
+  // Local real mode only: Pause and Exit wait for the result too, and Esc does nothing meanwhile.
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Exit tour' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tour')).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Selected grave' })).toContainText(/Pull request #\d+/, { timeout: 30_000 });
   await expect(next(page)).toBeEnabled({ timeout: 5_000 });
+  await expect(page.getByRole('button', { name: 'Exit tour' })).toBeEnabled();
 });
 
 test('five rapid Next presses advance one step at a time, with no errors', async ({ page }) => {
